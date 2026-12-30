@@ -1,10 +1,6 @@
-import SkillsExperience from '@/components/WorkExperiencePage';
+import { permanentRedirect } from 'next/navigation';
 
-export const metadata = {
-    title: 'Skills & Experience - Al Qadri Dev | Professional Portfolio',
-    description: 'Explore my comprehensive skills in web development, MERN stack, AI/ML, professional experience, education, and certifications.',
-};
-
+// The experience content now lives on the home page; keep old links and search results working.
 export default function Page() {
-    return <SkillsExperience />;
+  permanentRedirect('/#experience');
 }

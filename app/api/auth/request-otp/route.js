@@ -40,7 +40,7 @@ export async function POST(request) {
                             <h1 style="color: #1e293b; margin: 0;">Al Qadri Dev</h1>
                             <p style="color: #64748b; margin-top: 8px;">Full Stack & AI/ML Developer</p>
                         </div>
-                        <div style="text-align: center; padding: 30px; background: linear-gradient(135deg, #f59e0b, #fbbf24); border-radius: 12px; margin-bottom: 24px;">
+                        <div style="text-align: center; padding: 30px; background: linear-gradient(135deg, #ffffff, #ffffff); border-radius: 12px; margin-bottom: 24px;">
                             <p style="color: white; margin: 0 0 10px 0; font-size: 14px;">Your One-Time Password</p>
                             <h2 style="color: white; font-size: 36px; letter-spacing: 8px; margin: 0; font-weight: bold;">${otp}</h2>
                         </div>

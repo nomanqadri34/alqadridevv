@@ -1,0 +1,62 @@
+import * as THREE from 'three';
+
+/**
+ * Real hair reflects light in bands that run across the strands, which a
+ * standard material cannot do. This adds that highlight (Kajiya-Kay) from two
+ * lights: a soft key from the front and a warm one from behind.
+ */
+const hairShine = /* glsl */ `
+  {
+    vec3 px = dFdx(-vViewPosition);
+    vec3 py = dFdy(-vViewPosition);
+    vec2 ux = dFdx(vMapUv);
+    vec2 uy = dFdy(vMapUv);
+    // Direction of the strand: the sheet's vertical axis in view space
+    vec3 strand = py * ux.x - px * uy.x;
+    float len = length(strand);
+    if (len > 0.0) {
+      strand /= len;
+      vec3 eye = normalize(vViewPosition);
+      float tone = dot(diffuseColor.rgb, vec3(0.333));
+      float grain = mix(0.45, 1.0, smoothstep(0.0, 0.04, tone));
+      vec3 T = normalize(strand + normal * (grain - 0.7) * 0.3);
+      vec3 keyHalf = normalize(normalize(vec3(-0.45, 0.8, 0.55)) + eye);
+      vec3 rimHalf = normalize(normalize(vec3(0.65, 0.7, -0.35)) + eye);
+      float key = pow(sqrt(max(0.0, 1.0 - pow(dot(T, keyHalf), 2.0))), 26.0);
+      float rim = pow(sqrt(max(0.0, 1.0 - pow(dot(T, rimHalf), 2.0))), 16.0);
+      float facing = smoothstep(-0.2, 0.7, normal.y * 0.7 + 0.35);
+      outgoingLight += (vec3(0.105, 0.093, 0.084) * key + vec3(0.075, 0.056, 0.04) * rim) * grain * facing;
+    }
+  }
+  #include <opaque_fragment>
+`;
+
+export function tuneAvatarMaterial(mat: THREE.MeshStandardMaterial, env: THREE.Texture) {
+  mat.envMap = env;
+  mat.envMapIntensity = 0.4;
+  if (mat.map) mat.map.anisotropy = 4;
+
+  if (/Hair/.test(mat.name)) {
+    mat.color.setScalar(2.4);
+    mat.roughness = 0.7;
+    mat.envMapIntensity = 0.8;
+    // Softens strand edges using the canvas's own antialiasing
+    mat.alphaToCoverage = true;
+    mat.alphaTest = 0.3;
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', hairShine);
+    };
+  } else if (/Head/.test(mat.name)) {
+    // The photo already holds soft daylight. Letting part of it glow mimics
+    // light scattering inside skin and keeps shadows from turning harsh.
+    mat.color.setScalar(0.78);
+    mat.emissive.set('#ffffff');
+    mat.emissiveMap = mat.map;
+    mat.emissiveIntensity = 0.24;
+  } else if (/Skin/.test(mat.name)) {
+    mat.color.multiplyScalar(0.92);
+    mat.emissive.set('#ffffff');
+    mat.emissiveMap = mat.map;
+    mat.emissiveIntensity = 0.12;
+  }
+}

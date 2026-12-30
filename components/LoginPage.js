@@ -55,16 +55,16 @@ const Login = () => {
     };
 
     return (
-        <section className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
-            <div className="max-w-md w-full bg-white rounded-lg shadow-xl p-8">
+        <section className="min-h-screen flex items-center justify-center bg-white/5 px-4">
+            <div className="max-w-md w-full bg-zinc-950 rounded-lg shadow-xl p-8">
                 <div className="flex flex-col items-center mb-8">
-                    <div className="w-16 h-16 bg-amber-500 rounded-full flex items-center justify-center mb-4">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
                     </div>
 
-                    <h1 className="text-3xl font-bold text-gray-800 text-center mb-6">Admin Login</h1>
+                    <h1 className="text-3xl font-semibold text-white text-center mb-6">Admin Login</h1>
 
                     {(error || success) && (
                         <div className={`w-full px-4 py-3 rounded-md mb-4 text-sm ${error ? 'bg-red-100 border border-red-400 text-red-700' : 'bg-green-100 border border-green-400 text-green-700'}`}>
@@ -75,10 +75,10 @@ const Login = () => {
                     {!showOtpInput ? (
                         <form onSubmit={handleRequestOTP} className="w-full space-y-6">
                             <div>
-                                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                                <label htmlFor="email" className="block text-sm font-medium text-zinc-300 mb-1">Email Address</label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8m-2 10H5a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2z" />
                                         </svg>
                                     </div>
@@ -91,13 +91,13 @@ const Login = () => {
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         disabled={loading}
-                                        className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-amber-500 focus:border-amber-500 text-base disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="w-full pl-10 pr-3 py-2 border border-white/10 rounded-md focus:outline-none focus:ring-white/30 focus:border-white/25 text-base disabled:opacity-50 disabled:cursor-not-allowed"
                                     />
                                 </div>
                             </div>
                             <button
                                 type="submit"
-                                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-lg font-medium text-black bg-amber-500 hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition ease-in-out duration-150 transform hover:scale-105"
+                                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-lg font-medium text-black bg-white hover:bg-white hover:text-black focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed transition ease-in-out duration-150 transform hover:scale-105"
                                 disabled={loading}
                             >
                                 {loading ? (
@@ -113,10 +113,10 @@ const Login = () => {
                     ) : (
                         <form onSubmit={handleVerifyOTP} className="w-full space-y-6">
                             <div>
-                                <label htmlFor="otp" className="block text-sm font-medium text-gray-700 mb-1">Enter OTP</label>
+                                <label htmlFor="otp" className="block text-sm font-medium text-zinc-300 mb-1">Enter OTP</label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                                         </svg>
                                     </div>
@@ -129,7 +129,7 @@ const Login = () => {
                                         value={otp}
                                         onChange={(e) => setOtp(e.target.value)}
                                         disabled={loading}
-                                        className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-base disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="w-full pl-10 pr-3 py-2 border border-white/10 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-base disabled:opacity-50 disabled:cursor-not-allowed"
                                     />
                                 </div>
                             </div>

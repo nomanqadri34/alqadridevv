@@ -1,715 +1,469 @@
 'use client';
-import React, { useState, useEffect, useRef } from "react";
+import React, { useLayoutEffect, useState } from 'react';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
-    FaGithub, FaReact, FaNodeJs, FaDatabase, FaHtml5,
-    FaJsSquare, FaUsers, FaProjectDiagram, FaRegClock, FaPython, FaBrain
-} from "react-icons/fa";
-import {
-    SiMongodb, SiFirebase, SiVercel, SiTailwindcss, SiGoogle, SiDocker, SiGithubactions,
-    SiAmazonwebservices, SiHostinger, SiGooglecloud, SiNextdotjs
-} from "react-icons/si";
-import { motion } from "framer-motion";
-import Reveal from "./Reveal";
-import Link from "next/link";
+  FaPaperPlane,
+  FaWhatsapp,
+  FaGraduationCap,
+  FaBriefcase,
+} from 'react-icons/fa';
+import { toast } from 'react-toastify';
+import WelcomeSplash3D from './three/WelcomeSplash3D';
+import PanoramicGallery3D from './three/PanoramicGallery3D';
+import ExperienceTimeline from './home/ExperienceTimeline';
+import SkillLevels from './home/SkillLevels';
+import CertificateCarousel from './home/CertificateCarousel';
+import ResearchSection from './home/ResearchSection';
+import DepthField from './home/DepthField';
+import GridFloor from './home/GridFloor';
+import Slab from './home/Slab';
+import depth from './home/depth.module.css';
+import ServicesSection from './home/ServicesSection';
+import { Corner, Lane, Stage } from './home/journey/Stage';
+import { skillGroups } from '@/lib/data/content';
+import { techIcons } from '@/lib/data/techIcons';
+import { useExperience } from '@/lib/store/experience';
 
-// Static Data
-const projects = [
-    {
-        id: 105,
-        title: "Aadhaar Analytics Platform",
-        category: "ai",
-        tech: ["React.js", "Python", "Data Analytics", "ML"],
-        github: "https://github.com/nomanqadri34/Aadhaar-Analytics-Platform",
-        image: "/assets/thumbnails/adhhar analtics platform.jpg",
-        video: "/adhhar analtics platform.mp4",
-        description: "Unlocking societal trends in Aadhaar enrolment using pattern recognition, anomaly detection, predictive intelligence, and policy insights.",
-        liveUrl: "https://aadhaar-analytics-platform.vercel.app/"
-    },
-    {
-        id: 101,
-        title: "Github Bug Detection",
-        category: "ai",
-        tech: ["Python", "ML", "Scikit-learn", "Flask"],
-        github: "https://github.com/nomanqadri34/",
-        image: "/assets/thumbnails/github-bug-detection.jpg",
-        video: "/github-bug-detection.mp4",
-        description: "AI/ML based system to detect bugs in GitHub repositories automatically.",
-        liveUrl: "https://github-bug-detection.vercel.app/"
-    },
-    {
-        id: 102,
-        title: "Job Hunter",
-        category: "ai",
-        tech: ["Python", "ML", "NLP", "React"],
-        github: "https://github.com/nomanqadri34/",
-        image: "/assets/thumbnails/jobhunter.jpg",
-        video: "/jobhunter.mp4",
-        description: "Machine Learning powered job search and recommendation engine.",
-        liveUrl: "https://jobhunter-seven.vercel.app/"
-    },
-    {
-        id: 12,
-        title: "Alanxa.ai",
-        category: "clients",
-        tech: ["React.js", "Node.js", "MongoDB", "TailwindCSS", "AI/ML"],
-        github: "https://github.com/nomanqadri34",
-        image: "/assets/thumbnails/alanxa-ai.jpg",
-        video: "/alanxa-ai.mp4",
-        description: "AI training and data solutions platform for multilingual intelligence, cultural understanding, and high-quality data workflows—connecting businesses, experts, and freelancers.",
-        liveUrl: "https://www.alanxa.ai"
-    },
-    {
-        id: 10,
-        title: "Tej Civils EdTech",
-        category: "clients",
-        tech: ["React.js", "Node.js", "MongoDB", "Razorpay"],
-        github: "https://github.com/nomanqadri34",
-        image: "/assets/thumbnails/tejcivislras.jpeg",
-        video: "",
-        description: "EdTech platform for RAS, PSI, and civil service exam preparation with courses, tests, and student management.",
-        liveUrl: "https://tejcivilsedtech.com/"
-    },
-    {
-        id: 9,
-        title: "SSD International",
-        category: "clients",
-        tech: ["React.js", "Tailwind CSS", "Cloudinary", "Nodemailer"],
-        github: "https://github.com/nomanqadri34",
-        image: "/assets/thumbnails/ssd1.jpg",
-        video: "/ssd1.mp4",
-        description: "SSD International a B2B brand in clothing, accessories & corporate gifting.",
-        liveUrl: "https://www.thessdinternational.com/"
-    },
-    {
-        id: 2,
-        title: "Mumtaz Studio",
-        category: "clients",
-        tech: ["React.js", "Firebase", "Cloudinary", "Nodemailer"],
-        github: "https://github.com/nomanqadri34",
-        image: "/assets/thumbnails/mumtaz1.jpg",
-        video: "/mumtaz1.mp4",
-        description: "Photography studio portfolio and booking management system.",
-        liveUrl: "https://www.mumtazstudio.in"
-    },
-    {
-        id: 11,
-        title: "VCX Mart",
-        category: "clients",
-        tech: ["React.js", "Node.js", "MongoDB", "Stripe"],
-        github: "https://github.com/nomanqadri34",
-        image: "/assets/thumbnails/vcxmart.jpg",
-        video: "/vcxmart.mp4",
-        description: "B2B subscription-based e-commerce platform enabling vendors to sell products with multi-vendor management.",
-        liveUrl: "https://vcxmart.com"
-    },
-    {
-        id: 1,
-        title: "Three60onwards",
-        category: "clients",
-        tech: ["React.js", "Node.js", "MongoDB", "Stripe"],
-        github: "https://github.com/nomanqadri34/",
-        image: "/assets/thumbnails/three1.jpg",
-        video: "/three1.mp4",
-        description: "E-commerce platform with product management, cart functionality, and secure payments.",
-        liveUrl: "https://www.three60onwards.in"
-    },
-    {
-        id: 4,
-        title: "Blog-Website",
-        category: "web",
-        tech: ["React.js", "Node.js", "MongoDB", "Firebase"],
-        github: "https://github.com/nomanqadri34/alqadriblog",
-        image: "/assets/thumbnails/blog1.jpg",
-        video: "/blog1.mp4",
-        description: "A full-featured blog platform with authentication, admin panel, and cloud image uploads."
-    },
-    {
-        id: 5,
-        title: "Learning-Management",
-        category: "web",
-        tech: ["React.js", "Node.js", "MongoDB"],
-        github: "https://github.com/nomanqadri34/Lms",
-        image: "/assets/thumbnails/lms.jpg",
-        video: "/lms.mp4",
-        description: "A learning management system for online courses and student tracking."
-    },
-    {
-        id: 6,
-        title: "Car Rental",
-        category: "web",
-        tech: ["MongoDB", "Express", "React", "Node"],
-        github: "https://github.com/nomanqadri34/al-qadri-car-frontend",
-        image: "/assets/thumbnails/Easycar.jpg",
-        video: "/Easycar.mp4",
-        description: "A car rental platform with booking, admin, and payment features."
-    },
-    {
-        id: 7,
-        title: "Gym Landing page",
-        category: "word",
-        tech: ["HTML", "CSS", "Javascript"],
-        github: "https://github.com/nomanqadri34/Gym-landing-page",
-        image: "/assets/thumbnails/gym1.jpg",
-        video: "/gym1.mp4",
-        description: "A modern landing page for a gym business."
-    },
-    {
-        id: 8,
-        title: "Personal Portfolio",
-        category: "word",
-        tech: ["HTML", "CSS", "Javascript"],
-        github: "https://github.com/nomanqadri34/al-qadri-portfolio",
-        image: "/assets/thumbnails/p1.jpg",
-        video: "/p1.mp4",
-        description: "A personal portfolio website to showcase projects and skills."
-    }
+const JourneyCanvas = dynamic(() => import('./home/journey/JourneyCanvas'), { ssr: false });
+
+const metrics = [
+  { value: '17+', label: 'Shipped Products' },
+  { value: '10', label: 'Verified Certificates' },
+  { value: '9.88', label: 'IJSAT Impact Factor' },
+  { value: '2+ yrs', label: 'Production Experience' },
 ];
 
-const services = [
-    {
-        icon: <FaReact className="text-primary text-4xl mb-4" />,
-        title: "Frontend Development",
-        desc: "Modern, responsive UIs with React.js and Tailwind CSS."
-    },
-    {
-        icon: <FaNodeJs className="text-primary text-4xl mb-4" />,
-        title: "Backend APIs",
-        desc: "Robust RESTful APIs with Node.js and Express."
-    },
-    {
-        icon: <FaBrain className="text-primary text-4xl mb-4" />,
-        title: "AI/ML Solutions",
-        desc: "Intelligent systems using Python, TensorFlow, and Scikit-learn."
-    },
-    {
-        icon: <FaDatabase className="text-primary text-4xl mb-4" />,
-        title: "Database Design",
-        desc: "Efficient data models with MongoDB and Firebase."
-    },
-    {
-        icon: <SiVercel className="text-primary text-3xl mb-3" />,
-        title: "Cloud Deployment",
-        desc: "Seamless deployments on Vercel, Netlify, and AWS."
-    },
-    {
-        icon: <SiGoogle className="text-primary text-3xl mb-3" />,
-        title: "Auth & Security",
-        desc: "Secure authentication with Google OAuth and JWT."
-    },
+const degrees = [
+  {
+    degree: 'MCA — Master of Computer Applications',
+    school: 'Jamia Hamdard University, New Delhi',
+    period: '2025 – 2027',
+    grade: 'Pursuing',
+  },
+  {
+    degree: 'B.Sc (Mathematics & Computer Science)',
+    school: 'Integral University, Lucknow',
+    period: '2021 – 2024',
+    grade: 'CGPA 8.0 / 10',
+  },
+  {
+    degree: '12th Grade (PCM)',
+    school: 'N.S Children Academy, Gorakhpur',
+    period: '2021',
+    grade: 'First Division',
+  },
+  {
+    degree: 'High School',
+    school: 'Stepping Stone Inter College, Gorakhpur',
+    period: '2019',
+    grade: 'Distinction',
+  },
 ];
 
-const techStack = [
-    { icon: <FaReact className="text-cyan-500 text-3xl" />, name: "React" },
-    { icon: <SiNextdotjs className="text-slate-900 text-3xl" />, name: "Next.js" },
-    { icon: <FaNodeJs className="text-green-600 text-3xl" />, name: "Node.js" },
-    { icon: <SiMongodb className="text-green-700 text-3xl" />, name: "MongoDB" },
-    { icon: <SiAmazonwebservices className="text-[#FF9900] text-3xl" />, name: "AWS" },
-    { icon: <SiGooglecloud className="text-[#4285F4] text-3xl" />, name: "GCP" },
-    { icon: <SiHostinger className="text-[#673DE6] text-3xl" />, name: "Hostinger" },
-    { icon: <SiDocker className="text-blue-500 text-3xl" />, name: "Docker" },
-    { icon: <FaPython className="text-blue-500 text-3xl" />, name: "Python" },
-    { icon: <FaBrain className="text-purple-500 text-3xl" />, name: "AI/ML" },
-    { icon: <SiTailwindcss className="text-teal-400 text-3xl" />, name: "Tailwind" },
-    { icon: <FaJsSquare className="text-yellow-500 text-3xl" />, name: "JavaScript" },
-    { icon: <SiFirebase className="text-orange-500 text-3xl" />, name: "Firebase" },
-];
-
-const stats = [
-    { icon: <FaProjectDiagram className="text-amber-500 text-2xl" />, label: "Projects", value: 14 },
-    { icon: <FaUsers className="text-amber-500 text-2xl" />, label: "Clients", value: 7 },
-    { icon: <FaRegClock className="text-amber-500 text-2xl" />, label: "Years Exp", value: 2 },
-];
-
-const phrases = [
-    "Full Stack Developer",
-    "DevOps Engineer",
-    "AI/ML Enthusiast",
-    "MERN Stack Expert",
-    "Problem Solver"
-];
-
-const HomePage = () => {
-    const [filter, setFilter] = useState("all");
-    const [selectedProject, setSelectedProject] = useState(null);
-    const [text, setText] = useState("");
-    const projectsRef = useRef(null);
-    const indexRef = useRef(0);
-    const charIndexRef = useRef(0);
-    const isDeletingRef = useRef(false);
-
-    useEffect(() => {
-        const typingEffect = setInterval(() => {
-            let currentIndex = indexRef.current;
-            let currentCharIndex = charIndexRef.current;
-            let isDeleting = isDeletingRef.current;
-
-            if (!isDeleting) {
-                setText((prev) => prev + phrases[currentIndex][currentCharIndex]);
-                charIndexRef.current++;
-
-                if (charIndexRef.current === phrases[currentIndex].length) {
-                    isDeletingRef.current = true;
-                    setTimeout(() => { }, 2000);
-                }
-            } else {
-                setText((prev) => prev.slice(0, -1));
-                charIndexRef.current--;
-
-                if (charIndexRef.current === 0) {
-                    isDeletingRef.current = false;
-                    indexRef.current = (indexRef.current + 1) % phrases.length;
-                }
-            }
-        }, 100);
-
-        return () => clearInterval(typingEffect);
-    }, []);
-
-    const filteredProjects = filter === "all" ? projects : projects.filter((p) => p.category === filter);
-
-    const testimonials = [
-        {
-            id: 1,
-            name: "Mohd Shahid",
-            title: "Mumtaz Studio Co-Founder",
-            feedback: "Al Qadri Dev delivered an outstanding website that exceeded our expectations. Professional, efficient, and a pleasure to work with!"
-        },
-        {
-            id: 2,
-            name: "Mohd Shakil",
-            title: "Three60onwards Co-Founder",
-            feedback: "Incredible attention to detail and very responsive. The project was completed on time and the quality was superb."
-        },
-        {
-            id: 3,
-            name: "Devanshi Goel",
-            title: "SSD International Manager",
-            feedback: "Al Qadri Dev delivered a polished website for SSD International with excellent communication and on-time execution. Highly recommended."
-        },
-        {
-            id: 4,
-            name: "Aman Shaikh",
-            title: "Founder & CEO at Alanxa.ai",
-            feedback: "Truly happy with the work done on Alanxa.ai. The website has been built with great attention to performance, structure, and scalability. It was a smooth and positive experience working together, with clear communication and quality delivery throughout the project."
-        },
-    ];
-
-    const [currentTestimonialIndex, setCurrentTestimonialIndex] = useState(0);
-
-    const nextTestimonial = () => {
-        setCurrentTestimonialIndex((prevIndex) =>
-            (prevIndex + 1) % testimonials.length
-        );
-    };
-
-    const prevTestimonial = () => {
-        setCurrentTestimonialIndex((prevIndex) =>
-            (prevIndex - 1 + testimonials.length) % testimonials.length
-        );
-    };
-
-    const scrollToProjects = () => {
-        projectsRef.current?.scrollIntoView({ behavior: 'smooth' });
-    };
-
-    const handleWhatsAppClick = () => {
-        const phoneNumber = "+916392525639";
-        const message = encodeURIComponent("Hello! I'm interested in your Profile.");
-        window.open(`https://wa.me/${phoneNumber}?text=${message}`, "_blank");
-    };
-
-    return (
-        <div className="font-sans w-full overflow-x-hidden bg-gradient-to-b from-white to-amber-50/30 text-text-main">
-            {/* Hero Section */}
-            <div className="relative min-h-screen flex items-center justify-center pt-8 pb-10 px-4 sm:px-6 lg:px-8 overflow-hidden">
-                {/* Background Elements */}
-                <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-10">
-                    <div className="absolute top-[-10%] right-[-5%] w-96 h-96 bg-amber-200 rounded-full mix-blend-multiply filter blur-3xl opacity-40 animate-blob"></div>
-                    <div className="absolute top-[20%] left-[-10%] w-96 h-96 bg-yellow-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
-                    <div className="absolute bottom-[-10%] left-[20%] w-96 h-96 bg-pink-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000"></div>
-                </div>
-
-                <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-                    {/* Left Content */}
-                    <div className="text-left z-10 order-2 lg:order-1">
-                        <Reveal>
-                            <div className="inline-block px-4 py-2 rounded-full bg-white shadow-sm border border-gray-100 mb-6">
-                                <span className="text-primary font-semibold text-sm tracking-wide uppercase">Available for Hire in Delhi & Worldwide</span>
-                            </div>
-                            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 leading-tight text-slate-900">
-                                Hi, I'm <span className="text-primary">Mohd Noman Qadri</span>
-                            </h1>
-                            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold mb-6 text-slate-600 h-16">
-                                I am a <span className="text-primary">{text}</span><span className="cursor">|</span>
-                            </h2>
-                            <p className="text-lg text-slate-600 mb-8 max-w-lg leading-relaxed">
-                                I build scalable web applications, automated DevOps pipelines, and intelligent AI models.
-                                Proudly based in New Delhi, I transform complex problems into top-tier digital experiences.
-                            </p>
-                            <div className="flex flex-wrap gap-4">
-                                <button
-                                    onClick={scrollToProjects}
-                                    className="btn-primary"
-                                >
-                                    View My Work
-                                </button>
-                                <button
-                                    onClick={handleWhatsAppClick}
-                                    className="btn-outline"
-                                >
-                                    Contact Me
-                                </button>
-                            </div>
-                        </Reveal>
-                    </div>
-
-                    {/* Right Image */}
-                    <div className="relative z-10 flex justify-center order-1 lg:order-2">
-                        <Reveal delay={200}>
-                            <div className="relative w-40 h-40 sm:w-64 sm:h-64 md:w-80 md:h-80 lg:w-[450px] lg:h-[450px]">
-                                <div className="absolute inset-0 bg-gradient-to-tr from-amber-500 to-yellow-400 rounded-full rotate-6 opacity-20 blur-lg"></div>
-                                <div className="absolute inset-0 bg-white rounded-full shadow-2xl overflow-hidden border-4 border-white transform transition-transform hover:scale-[1.02] duration-500">
-                                    <img
-                                        src="/assets/noman-profile.jpeg"
-                                        alt="Mohd Noman Qadri"
-                                        className="w-full h-full object-cover"
-                                    />
-                                </div>
-                                {/* Floating Badges */}
-                                <div className="absolute -bottom-2 -left-2 md:-bottom-6 md:-left-6 bg-white p-1 md:p-4 rounded-lg md:rounded-xl shadow-lg md:shadow-xl animate-float z-20">
-                                    <div className="flex items-center gap-1 md:gap-3">
-                                        <div className="p-0.5 md:p-2 bg-amber-100 rounded md:rounded-lg text-amber-600">
-                                            <FaReact className="text-xs md:text-2xl" />
-                                        </div>
-                                        <div>
-                                            <p className="text-[6px] md:text-xs text-gray-500 leading-tight">Expert in</p>
-                                            <p className="text-[8px] md:text-base font-bold text-slate-800 leading-tight">React.js</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="absolute -top-2 -right-2 md:-top-6 md:-right-6 bg-white p-1 md:p-4 rounded-lg md:rounded-xl shadow-lg md:shadow-xl animate-float animation-delay-2000 z-20">
-                                    <div className="flex items-center gap-1 md:gap-3">
-                                        <div className="p-0.5 md:p-2 bg-green-100 rounded md:rounded-lg text-green-600">
-                                            <FaPython className="text-xs md:text-2xl" />
-                                        </div>
-                                        <div>
-                                            <p className="text-[6px] md:text-xs text-gray-500 leading-tight">Expert in</p>
-                                            <p className="text-[8px] md:text-base font-bold text-slate-800 leading-tight">Python</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="absolute -top-2 -left-2 md:-top-6 md:-left-6 bg-white p-1 md:p-4 rounded-lg md:rounded-xl shadow-lg md:shadow-xl animate-float animation-delay-1000 z-20">
-                                    <div className="flex items-center gap-1 md:gap-3">
-                                        <div className="p-0.5 md:p-2 bg-emerald-100 rounded md:rounded-lg text-emerald-600">
-                                            <FaNodeJs className="text-xs md:text-2xl" />
-                                        </div>
-                                        <div>
-                                            <p className="text-[6px] md:text-xs text-gray-500 leading-tight">Expert in</p>
-                                            <p className="text-[8px] md:text-base font-bold text-slate-800 leading-tight">Node.js</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="absolute -bottom-2 -right-2 md:-bottom-6 md:-right-6 bg-white p-1 md:p-4 rounded-lg md:rounded-xl shadow-lg md:shadow-xl animate-float animation-delay-3000 z-20">
-                                    <div className="flex items-center gap-1 md:gap-3">
-                                        <div className="p-0.5 md:p-2 bg-purple-100 rounded md:rounded-lg text-purple-600">
-                                            <FaBrain className="text-xs md:text-2xl" />
-                                        </div>
-                                        <div>
-                                            <p className="text-[6px] md:text-xs text-gray-500 leading-tight">Skilled in</p>
-                                            <p className="text-[8px] md:text-base font-bold text-slate-800 leading-tight">AI / ML</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </Reveal>
-                    </div>
-                </div>
-            </div>
-
-            {/* Stats Section */}
-            <div className="py-12 bg-white border-y border-gray-100">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {stats.map((stat, idx) => (
-                            <Reveal key={idx} delay={idx * 100}>
-                                <div className="flex items-center justify-center gap-4 p-6 rounded-2xl bg-background hover:shadow-md transition-shadow">
-                                    <div className="p-4 bg-blue-50 text-primary rounded-xl">
-                                        {stat.icon}
-                                    </div>
-                                    <div className="text-left">
-                                        <div className="text-3xl font-bold text-slate-900">{stat.value}+</div>
-                                        <div className="text-slate-500 font-medium">{stat.label}</div>
-                                    </div>
-                                </div>
-                            </Reveal>
-                        ))}
-                    </div>
-                </div>
-            </div>
-
-            {/* Experience Section */}
-            <div className="py-20 bg-background relative overflow-hidden">
-                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                    <Reveal>
-                        <h2 className="section-title">Work Experience</h2>
-                    </Reveal>
-
-                    <div className="space-y-8">
-                        <Reveal delay={100}>
-                            <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow relative overflow-hidden group">
-                                <div className="absolute top-0 left-0 w-1 h-full bg-primary group-hover:w-2 transition-all duration-300"></div>
-                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4">
-                                    <div>
-                                        <h3 className="text-2xl font-bold text-slate-800">Full Stack Developer</h3>
-                                        <h4 className="text-lg text-primary font-medium mt-1">Alanxa AI</h4>
-                                    </div>
-                                    <div className="mt-2 md:mt-0 px-4 py-1 bg-blue-50 text-primary rounded-full text-sm font-semibold">
-                                        1 Jan 2026 - Present
-                                    </div>
-                                </div>
-                                <p className="text-slate-600 leading-relaxed">
-                                    Developing scalable full-stack applications using the MERN stack. Building internal dashboards, optimizing frontend architectures, and integrating backend RESTful APIs while collaborating directly with leadership to shape product requirements.
-                                </p>
-                            </div>
-                        </Reveal>
-                    </div>
-
-                    <div className="text-center mt-10">
-                        <Link href="/work-experience" className="text-primary font-semibold hover:underline">View Full Experience &rarr;</Link>
-                    </div>
-                </div>
-            </div>
-
-            {/* Services Section */}
-            <div className="py-20 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <Reveal>
-                        <h2 className="section-title">My Expertise</h2>
-                    </Reveal>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {services.map((service, idx) => (
-                            <Reveal key={idx} delay={idx * 100}>
-                                <div className="p-8 bg-background rounded-2xl hover:bg-white hover:shadow-xl transition-all duration-300 border border-transparent hover:border-gray-100 group">
-                                    <div className="mb-6 transform group-hover:scale-110 transition-transform duration-300">
-                                        {service.icon}
-                                    </div>
-                                    <h3 className="text-xl font-bold mb-3 text-slate-800">{service.title}</h3>
-                                    <p className="text-slate-600 leading-relaxed">{service.desc}</p>
-                                </div>
-                            </Reveal>
-                        ))}
-                    </div>
-                </div>
-            </div>
-
-            {/* Tech Stack */}
-            <div className="py-20 bg-background">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <Reveal>
-                        <h2 className="section-title">Technologies I Use</h2>
-                    </Reveal>
-                    <div className="flex flex-wrap justify-center gap-8 md:gap-12">
-                        {techStack.map((tech, idx) => (
-                            <Reveal key={idx} delay={idx * 50}>
-                                <div className="flex flex-col items-center group">
-                                    <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 group-hover:shadow-lg group-hover:-translate-y-2 transition-all duration-300">
-                                        {tech.icon}
-                                    </div>
-                                    <span className="mt-4 font-medium text-slate-600 group-hover:text-primary transition-colors">{tech.name}</span>
-                                </div>
-                            </Reveal>
-                        ))}
-                    </div>
-                </div>
-            </div>
-
-            {/* Projects Section */}
-            <div ref={projectsRef} className="py-20 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <Reveal>
-                        <h2 className="section-title">Featured Projects</h2>
-                    </Reveal>
-
-                    <div className="flex flex-wrap justify-center gap-3 mb-10">
-                        {['all', 'ai', 'clients', 'web', 'word'].map((cat) => (
-                            <button
-                                key={cat}
-                                onClick={() => setFilter(cat)}
-                                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${filter === cat
-                                    ? "bg-amber-500 text-black shadow-lg"
-                                    : "bg-gray-100 text-slate-600 hover:bg-gray-200"
-                                    }`}
-                            >
-                                {cat === 'all' ? 'All Work' :
-                                    cat === 'ai' ? 'AI / ML' :
-                                        cat === 'clients' ? 'Client Projects' :
-                                            cat === 'web' ? 'Web Apps' : 'Landing Pages'}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {filteredProjects.length > 0 ? (
-                            filteredProjects.map((project, i) => (
-                                <Reveal key={project.id} delay={i * 100}>
-                                    <div
-                                        className="group bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-2xl transition-all duration-300 h-full flex flex-col cursor-pointer"
-                                        onClick={() => setSelectedProject(project)}
-                                    >
-                                        {project.image && (
-                                            <div className="h-48 overflow-hidden relative border-b border-gray-100">
-                                                <img
-                                                    src={project.image}
-                                                    alt={project.title}
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                />
-                                            </div>
-                                        )}
-                                        <div className="p-6 flex-grow">
-                                            <div className="flex justify-between items-start mb-4">
-                                                <span className="px-3 py-1 bg-blue-50 text-primary text-xs font-bold uppercase tracking-wider rounded-full">
-                                                    {project.category === 'ai' ? 'AI / ML' : project.category}
-                                                </span>
-                                                <a
-                                                    href={project.github}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-slate-400 hover:text-slate-800 transition-colors"
-                                                    onClick={e => e.stopPropagation()}
-                                                >
-                                                    <FaGithub size={20} />
-                                                </a>
-                                            </div>
-                                            <h3 className="text-xl font-bold mb-3 text-slate-800 group-hover:text-primary transition-colors">
-                                                {project.title}
-                                            </h3>
-                                            <p className="text-slate-600 text-sm mb-6 line-clamp-3">
-                                                {project.description}
-                                            </p>
-                                            <div className="flex flex-wrap gap-2 mt-auto">
-                                                {project.tech.slice(0, 3).map((t, i) => (
-                                                    <span key={i} className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded">
-                                                        {t}
-                                                    </span>
-                                                ))}
-                                                {project.tech.length > 3 && (
-                                                    <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded">
-                                                        +{project.tech.length - 3}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-between items-center">
-                                            <span className="text-sm font-semibold text-primary group-hover:translate-x-1 transition-transform">
-                                                View Details &rarr;
-                                            </span>
-                                        </div>
-                                    </div>
-                                </Reveal>
-                            ))
-                        ) : (
-                            <div className="col-span-full text-center py-12">
-                                <p className="text-slate-500 text-lg">No projects found in this category.</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            {/* Project Modal */}
-            {selectedProject && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-fadeInUp" onClick={() => setSelectedProject(null)}>
-                    <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl relative" onClick={e => e.stopPropagation()}>
-                        <button
-                            className="absolute top-4 right-4 p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
-                            onClick={() => setSelectedProject(null)}
-                        >
-                            ✕
-                        </button>
-
-                        <div className="p-8">
-                            <h2 className="text-3xl font-bold mb-4 text-slate-900">{selectedProject.title}</h2>
-
-                            <div className="flex flex-wrap gap-2 mb-6">
-                                {selectedProject.tech.map((t, i) => (
-                                    <span key={i} className="px-3 py-1 bg-blue-50 text-primary text-sm font-medium rounded-full">
-                                        {t}
-                                    </span>
-                                ))}
-                            </div>
-
-                            <p className="text-slate-600 text-lg mb-8 leading-relaxed">
-                                {selectedProject.description}
-                            </p>
-
-                            {selectedProject.video ? (
-                                <div className="rounded-xl overflow-hidden bg-black mb-8 shadow-lg">
-                                    <video width="100%" controls autoPlay className="max-h-[400px] w-full object-contain">
-                                        <source src={selectedProject.video} type="video/mp4" />
-                                        Your browser does not support the video tag.
-                                    </video>
-                                </div>
-                            ) : (
-                                <div className="h-48 bg-slate-100 rounded-xl flex items-center justify-center mb-8">
-                                    <p className="text-slate-400">No video preview available</p>
-                                </div>
-                            )}
-
-                            <div className="flex gap-4">
-                                <a
-                                    href={selectedProject.github}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="btn-outline flex items-center gap-2"
-                                >
-                                    <FaGithub /> Source Code
-                                </a>
-                                {selectedProject.liveUrl && (
-                                    <a
-                                        href={selectedProject.liveUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="btn-primary flex items-center gap-2"
-                                    >
-                                        <SiVercel /> Live Demo
-                                    </a>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Testimonials */}
-            <div className="py-20 bg-background">
-                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <Reveal>
-                        <h2 className="section-title">Client Testimonials</h2>
-                    </Reveal>
-
-                    <div className="relative bg-white rounded-2xl shadow-lg p-8 md:p-12 text-center">
-                        <div className="text-6xl text-blue-200 font-serif absolute top-4 left-8">"</div>
-                        <p className="text-xl md:text-2xl text-slate-700 font-serif italic mb-8 relative z-10">
-                            {testimonials[currentTestimonialIndex].feedback}
-                        </p>
-                        <div>
-                            <h4 className="text-lg font-bold text-slate-900">{testimonials[currentTestimonialIndex].name}</h4>
-                            <p className="text-primary">{testimonials[currentTestimonialIndex].title}</p>
-                        </div>
-
-                        <div className="flex justify-center gap-4 mt-8">
-                            <button onClick={prevTestimonial} className="p-2 rounded-full bg-gray-100 hover:bg-primary hover:text-white transition-colors">
-                                &larr;
-                            </button>
-                            <button onClick={nextTestimonial} className="p-2 rounded-full bg-gray-100 hover:bg-primary hover:text-white transition-colors">
-                                &rarr;
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+const skillIconIdsByGroup = {
+  'Frontend & 3D': ['react', 'nextjs', 'typescript', 'threejs', 'tailwind'],
+  Backend: ['node', 'mongodb', 'redis', 'typescript'],
+  Mobile: ['flutter', 'node', 'typescript', 'redis'],
+  'AI / ML & Agents': ['python', 'tensorflow', 'react', 'mongodb'],
+  'DevOps & Cloud': ['docker', 'aws', 'gcp'],
+  Growth: ['nextjs', 'react', 'gcp'],
 };
 
-export default HomePage;
+const iconLookup = Object.fromEntries(techIcons.map((ic) => [ic.id, ic]));
+
+export default function HomePage() {
+  const splashOpen = useExperience((s) => s.splashOpen);
+  const setSplashOpen = useExperience((s) => s.setSplashOpen);
+  // Links such as /#experience should land on that section, not behind the welcome screen.
+  useLayoutEffect(() => {
+    const { hash } = window.location;
+    if (!hash) return undefined;
+    setSplashOpen(false);
+    // The 3D gallery above settles after mount, so line the section up again unless the visitor has moved.
+    const settle = () =>
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    const timers = [250, 1000].map((ms) => setTimeout(settle, ms));
+    const cancel = () => timers.forEach(clearTimeout);
+    const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    events.forEach((e) => window.addEventListener(e, cancel, { once: true, passive: true }));
+    return () => {
+      cancel();
+      events.forEach((e) => window.removeEventListener(e, cancel));
+    };
+  }, [setSplashOpen]);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    subject: '',
+    message: '',
+    website: '',
+  });
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleWhatsApp = () => {
+    const message = encodeURIComponent(
+      "Hello Mohd Noman! I'd like to discuss a project with you.",
+    );
+    window.open(`https://wa.me/+916392525639?text=${message}`, '_blank');
+  };
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.name || !formData.email || !formData.message) {
+      toast.error('Please fill in your name, email, and message.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to send');
+      toast.success('Message sent! I will respond shortly.');
+      setFormData({ name: '', email: '', subject: '', message: '', website: '' });
+    } catch (err) {
+      toast.error(err.message || 'Could not send message. Please try WhatsApp.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="relative isolate w-full bg-[#030304] text-zinc-100">
+      {/* One 3D object that travels behind the sections and changes form at each data-stage spot. */}
+      <JourneyCanvas />
+
+      {/* =====================================================================
+          1. SEPARATE FULL-SCREEN WELCOME SPLASH (No Navbar, 10s Big-Circle Portal)
+         ===================================================================== */}
+      <WelcomeSplash3D open={splashOpen} onClose={() => setSplashOpen(false)} />
+
+      {/* =====================================================================
+          2. 360° TRANSPARENT GLASSMORPHISM CARD STUDIO + MOVABLE AVATAR
+             Filters: All · Projects · Skills · Certificates · Achievements · Services
+         ===================================================================== */}
+      <PanoramicGallery3D onReplayIntro={() => setSplashOpen(true)} />
+
+      {/* =====================================================================
+          3. ACHIEVEMENTS: EXPERIENCE, DEGREES & TECHNICAL SKILLS (with Icons)
+         ===================================================================== */}
+      <div className="relative">
+      <DepthField />
+      {/* Where the first dust falls from, before it forms the briefcase beside the jobs. */}
+      <Stage kind="rain" size={260} className="absolute inset-x-0 -top-44 h-24" />
+      <section
+        id="about"
+        aria-label="Experience, Degrees and Skills"
+        className="relative py-24 px-4 sm:px-6 lg:px-8 border-b border-white/[0.06] overflow-x-clip"
+      >
+        <div className="max-w-7xl mx-auto space-y-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            {/* Left Intro & KPI Metrics */}
+            <div className="lg:col-span-4 lg:self-stretch flex flex-col">
+              <div data-unfold className="space-y-6">
+              <Corner kind="briefcase" />
+              <span className="text-[11px] uppercase tracking-[0.24em] text-zinc-500 font-medium">
+                Achievements &amp; Background
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
+                Experience, degrees &amp;{' '}
+                <span className="font-serif italic font-normal text-[#d8b48a]">
+                  engineering stack.
+                </span>
+              </h2>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                Based in New Delhi, India, I build full-stack Next.js &amp; MERN web applications,
+                cross-platform Flutter mobile ecosystems, interactive Three.js spaces, and
+                Dockerised Node.js / TypeScript / Redis / Python ML backends.
+              </p>
+
+              <div className={`${depth.metrics} pt-1`}>
+                {metrics.map((m) => (
+                  <Slab key={m.label}>
+                    <div className={`${depth.lift} text-2xl font-semibold text-[#e0b988]`}>{m.value}</div>
+                    <div className="text-xs text-zinc-300 mt-1">{m.label}</div>
+                  </Slab>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-5 pt-2 text-xs font-medium">
+                <Link href="/about" className="text-white hover:underline underline-offset-4">
+                  Full Biography &rarr;
+                </Link>
+                <Link
+                  href="#certificates"
+                  className="text-zinc-400 hover:text-white underline-offset-4 hover:underline"
+                >
+                  All 10 Certificates &rarr;
+                </Link>
+              </div>
+              </div>
+              {/* Free column beside the jobs and degrees: the object rides along here. */}
+              <Stage kind="briefcase" size={270} className="hidden lg:block flex-1 my-10" />
+              <Stage kind="cap" size={270} className="hidden lg:block h-[440px]" />
+            </div>
+
+            {/* Right: Work Experience + Degrees Glass Cards */}
+            <div className="lg:col-span-8 space-y-12">
+              <div id="experience" className="scroll-mt-28">
+                <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-400 mb-4">
+                  <FaBriefcase className="text-[#d8b48a]" /> Work Experience
+                </h3>
+                <ExperienceTimeline />
+              </div>
+
+              <div id="education" className="scroll-mt-28">
+                <div className="flex items-end justify-between gap-3 mb-4">
+                  <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-400">
+                    <FaGraduationCap className="text-[#d8b48a]" /> Degrees &amp; Education
+                  </h3>
+                  <Corner kind="cap" />
+                </div>
+                <div className={depth.stairs}>
+                  {degrees.map((d, i) => (
+                    <Slab key={d.degree} style={{ '--i': i }}>
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h4 className={`${depth.lift} text-base font-semibold text-white`}>{d.degree}</h4>
+                          <p className="text-sm text-zinc-400 mt-1">{d.school}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-medium text-[#e0b988]">{d.period}</p>
+                          <p className="text-xs text-zinc-300 mt-1">{d.grade}</p>
+                        </div>
+                      </div>
+                    </Slab>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Skills Section with Real Brand Vector Icons inside Glass Cards */}
+          <div id="skills" className="pt-4 lg:pt-12 scroll-mt-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+            <div className="lg:col-span-8 min-w-0">
+            <div className="mb-6 flow-root" data-unfold>
+              <Corner kind="chip" />
+              <span className="text-[11px] uppercase tracking-[0.24em] text-zinc-500 font-medium">
+                Technical Skills
+              </span>
+              <h3 className="mt-1.5 text-2xl sm:text-3xl font-semibold text-white">
+                Core technologies &amp;{' '}
+                <span className="font-serif italic font-normal text-[#d8b48a]">tools.</span>
+              </h3>
+            </div>
+            <div className={depth.wall}>
+              {skillGroups.map((g) => {
+                const iconIds = skillIconIdsByGroup[g.title] || [];
+                return (
+                  <Slab key={g.title}>
+                    <div className={`${depth.liftHigh} flex items-center gap-2.5 mb-5`}>
+                      {iconIds.map((id) => {
+                        const ic = iconLookup[id];
+                        if (!ic) return null;
+                        return (
+                          <span
+                            key={id}
+                            title={ic.name}
+                            className="w-11 h-11 rounded-xl bg-[#0d0d10] border border-white/20 shadow-[0_10px_18px_rgba(0,0,0,.7)] grid place-items-center"
+                          >
+                            <svg
+                              viewBox={`0 0 ${ic.viewBox} ${ic.viewBox}`}
+                              className="w-5 h-5"
+                              fill={ic.color === '#000000' ? '#ffffff' : ic.color}
+                              aria-label={ic.name}
+                            >
+                              <path d={ic.path} />
+                            </svg>
+                          </span>
+                        );
+                      })}
+                    </div>
+                    <h4 className={`${depth.lift} text-lg font-medium text-white mb-3`}>{g.title}</h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      {g.items.map((item) => (
+                        <span
+                          key={item}
+                          className="px-2.5 py-1 rounded-md bg-black/60 border border-white/10 text-xs text-zinc-300"
+                        >
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  </Slab>
+                );
+              })}
+            </div>
+            </div>
+            <Lane kind="chip" />
+            </div>
+            <SkillLevels />
+          </div>
+
+          <div id="certificates" className="grid grid-cols-1 lg:grid-cols-12 gap-12 scroll-mt-24">
+            <div className="lg:col-span-8 min-w-0">
+              <div className="mb-6 flow-root">
+                <Corner kind="medal" />
+                <h3 className="text-2xl sm:text-3xl font-semibold text-white">
+                  Professional{' '}
+                  <span className="font-serif italic font-normal text-[#d8b48a]">certifications.</span>
+                </h3>
+              </div>
+              <CertificateCarousel />
+            </div>
+            <Lane kind="medal" />
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          4. PUBLISHED RESEARCH PAPER (IJSAT11585 · Impact Factor 9.88)
+         ===================================================================== */}
+      <ResearchSection />
+      </div>
+
+      {/* =====================================================================
+          5. CAPABILITIES & CLIENT TESTIMONIALS
+         ===================================================================== */}
+      <ServicesSection />
+
+      {/* =====================================================================
+          6. CONTACT SECTION (Real /api/contact Form)
+         ===================================================================== */}
+      <section id="contact" aria-label="Contact" className="relative overflow-clip pt-24 pb-40 px-4 sm:px-6 lg:px-8">
+        <GridFloor />
+        <div className="relative max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12">
+          <div className="lg:col-span-5 flex flex-col">
+          <div className="space-y-5" data-unfold>
+            <Corner kind="envelope" />
+            <span className="text-[11px] uppercase tracking-[0.24em] text-zinc-500 font-medium">
+              Contact
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+              Let&apos;s build something{' '}
+              <span className="font-serif italic font-normal text-[#d8b48a]">remarkable.</span>
+            </h2>
+            <p className="text-sm text-zinc-400 leading-relaxed">
+              Available for full-stack Next.js/MERN builds, Flutter mobile apps, interactive 3D
+              sites, AI/RAG systems, and technical SEO engagements.
+            </p>
+            <div className="space-y-2 pt-2 text-sm text-zinc-400">
+              <p>
+                <span className="text-zinc-500">Email:</span>{' '}
+                <a href="mailto:nomanqadri@alqadridev.in" className="text-zinc-200 hover:text-white">
+                  nomanqadri@alqadridev.in
+                </a>
+              </p>
+              <p>
+                <span className="text-zinc-500">Phone:</span>{' '}
+                <a href="tel:+916392525639" className="text-zinc-200 hover:text-white">
+                  +91 6392525639
+                </a>
+              </p>
+              <p>
+                <span className="text-zinc-500">Location:</span> New Delhi, India
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleWhatsApp}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-white/35 text-zinc-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+            >
+              <FaWhatsapp size={15} /> Message on WhatsApp
+            </button>
+          </div>
+          <Lane kind="envelope" size={300} className="flex-1 mt-6" />
+          </div>
+
+          <form
+            onSubmit={handleContactSubmit}
+            noValidate
+            className={`${depth.formStage} lg:col-span-7 lg:sticky lg:top-24 lg:self-start`}
+          >
+            <div className={`${depth.slab} space-y-4`}>
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={formData.website}
+              onChange={(e) => setFormData((s) => ({ ...s, website: e.target.value }))}
+              className="hidden"
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="c-name" className="block text-xs text-zinc-400 mb-1.5">
+                  Name *
+                </label>
+                <input
+                  id="c-name"
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData((s) => ({ ...s, name: e.target.value }))}
+                  placeholder="Your name"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/20 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/35"
+                />
+              </div>
+              <div>
+                <label htmlFor="c-email" className="block text-xs text-zinc-400 mb-1.5">
+                  Email *
+                </label>
+                <input
+                  id="c-email"
+                  type="email"
+                  required
+                  value={formData.email}
+                  onChange={(e) => setFormData((s) => ({ ...s, email: e.target.value }))}
+                  placeholder="you@company.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/20 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/35"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="c-subject" className="block text-xs text-zinc-400 mb-1.5">
+                Project Type
+              </label>
+              <input
+                id="c-subject"
+                type="text"
+                value={formData.subject}
+                onChange={(e) => setFormData((s) => ({ ...s, subject: e.target.value }))}
+                placeholder="Web App / Flutter App / 3D Website / AI Agent"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/20 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/35"
+              />
+            </div>
+            <div>
+              <label htmlFor="c-message" className="block text-xs text-zinc-400 mb-1.5">
+                Message *
+              </label>
+              <textarea
+                id="c-message"
+                rows={4}
+                required
+                value={formData.message}
+                onChange={(e) => setFormData((s) => ({ ...s, message: e.target.value }))}
+                placeholder="Share your goals, scope, and timeline..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/20 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/35"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-zinc-200 disabled:opacity-50 text-black text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <FaPaperPlane size={12} />
+              {submitting ? 'Sending...' : 'Send Message'}
+            </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  );
+}

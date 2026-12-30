@@ -1,240 +1,135 @@
 'use client';
-import React, { useState } from "react";
-import { FaEnvelope, FaPhone, FaMapMarkerAlt, FaLinkedin, FaGithub, FaTwitter, FaPaperPlane, FaWhatsapp, FaInstagram } from "react-icons/fa";
-import { toast } from "react-toastify";
-import { motion } from "framer-motion";
-import Reveal from "./Reveal";
+import React, { useState } from 'react';
+import { FaEnvelope, FaGithub, FaInstagram, FaLinkedin, FaMapMarkerAlt, FaPaperPlane, FaPhone, FaTwitter, FaWhatsapp } from 'react-icons/fa';
+import { site } from '@/lib/site';
+import GridFloor from './home/GridFloor';
+import Slab from './home/Slab';
+import depth from './home/depth.module.css';
+import LetterEnvelope from './contact/LetterEnvelope';
+import s from './contact/contact.module.css';
 
-const Contact = () => {
-    const [formData, setFormData] = useState({
-        name: "",
-        email: "",
-        subject: "",
-        message: "",
-    });
-    const [submitting, setSubmitting] = useState(false);
+const EMPTY = { name: '', email: '', subject: '', message: '', website: '' };
+const field =
+  'mt-2 w-full px-4 py-3 rounded-xl bg-black/70 border border-white/20 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#e0b988]';
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
-    };
+const ways = [
+  { icon: FaWhatsapp, title: 'WhatsApp', value: 'Chat for a faster reply', href: site.whatsapp, external: true },
+  { icon: FaEnvelope, title: 'Email', value: site.email, href: `mailto:${site.email}` },
+  { icon: FaPhone, title: 'Phone', value: site.phoneDisplay, href: `tel:${site.phone}` },
+  { icon: FaMapMarkerAlt, title: 'Location', value: 'New Delhi, Delhi NCR, India', href: 'https://www.google.com/maps/search/?api=1&query=New+Delhi+India', external: true },
+];
+const socials = [
+  ['GitHub', FaGithub, site.socials.github],
+  ['LinkedIn', FaLinkedin, site.socials.linkedin],
+  ['Twitter', FaTwitter, site.socials.twitter],
+  ['Instagram', FaInstagram, site.socials.instagram],
+];
+const newTab = { target: '_blank', rel: 'noopener noreferrer' };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!formData.name || !formData.email || !formData.message) {
-            toast.error("Please fill in all required fields");
-            return;
-        }
-        setSubmitting(true);
-        try {
-            await new Promise((resolve) => setTimeout(resolve, 1500));
-            toast.success("Message sent successfully! I will get back to you soon.");
-            setFormData({ name: "", email: "", subject: "", message: "" });
-        } catch (err) {
-            console.error(err);
-            toast.error("Something went wrong. Please try again later.");
-        } finally {
-            setSubmitting(false);
-        }
-    };
+export default function Contact() {
+  const [form, setForm] = useState(EMPTY);
+  const [phase, setPhase] = useState('idle'); // idle | sending | sent
+  const [error, setError] = useState('');
+  const bind = (name) => ({ name, value: form[name], onChange: (e) => setForm((f) => ({ ...f, [name]: e.target.value })) });
 
-    const contactInfo = [
-        {
-            icon: <FaMapMarkerAlt />,
-            title: "Location",
-            value: "New Delhi, Delhi NCR, India",
-            link: null
-        },
-        {
-            icon: <FaEnvelope />,
-            title: "Email",
-            value: "nomanqadri@alqadridev.in",
-            link: "mailto:nomanqadri@alqadridev.in"
-        },
-        {
-            icon: <FaPhone />,
-            title: "Phone",
-            value: "+91 6392525639",
-            link: "tel:+916392525639"
-        }
-    ];
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setPhase('sending');
+    try {
+      // The pause lets the envelope finish closing even when the server answers at once.
+      const [res] = await Promise.all([
+        fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) }),
+        new Promise((done) => setTimeout(done, 900)),
+      ]);
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Your message could not be sent. Please try again.');
+      setPhase('sent');
+      setForm(EMPTY);
+    } catch (err) {
+      setError(err instanceof TypeError ? 'Could not reach the server. Check your connection and try again.' : err.message);
+      setPhase('idle');
+    }
+  };
 
-    const socialLinks = [
-        { icon: <FaGithub />, href: "https://github.com/nomanqadri34", label: "GitHub", color: "hover:bg-gray-800" },
-        { icon: <FaLinkedin />, href: "https://linkedin.com/in/nomanqadri34", label: "LinkedIn", color: "hover:bg-blue-600" },
-        { icon: <FaTwitter />, href: "https://twitter.com/nomanqadri34", label: "Twitter", color: "hover:bg-blue-400" },
-        { icon: <FaInstagram />, href: "https://instagram.com/noman_qadri_", label: "Instagram", color: "hover:bg-pink-500" },
-        { icon: <FaWhatsapp />, href: "https://wa.me/916392525639", label: "WhatsApp", color: "hover:bg-green-500" }
-    ];
-
-    return (
-        <section className="w-full min-h-screen bg-gradient-to-b from-white to-amber-50/30 font-sans text-text-main pt-0 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
-            {/* Background decorations */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-20 right-10 w-72 h-72 bg-amber-200/30 rounded-full blur-3xl" />
-                <div className="absolute bottom-20 left-10 w-96 h-96 bg-yellow-200/20 rounded-full blur-3xl" />
+  return (
+    <div className={s.page}>
+      <section aria-label="Send a message" className="relative border-b border-white/[0.07]">
+        <GridFloor />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pt-10 pb-28 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
+          <div>
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Let&apos;s Work Together</h1>
+            <p className="mt-5 max-w-md leading-relaxed text-zinc-400">
+              Have a project in mind? I&apos;d love to hear about it. Let&apos;s collaborate and bring your ideas to life.
+            </p>
+            <div className="mt-6 pl-1">
+              <LetterEnvelope form={form} phase={phase} />
             </div>
+          </div>
 
-            <div className="max-w-6xl mx-auto relative z-10">
-                {/* Hero */}
-                <Reveal>
-                    <div className="text-center mb-16">
-                        <span className="inline-block px-4 py-2 bg-amber-100 text-amber-700 rounded-full text-sm font-semibold mb-4">
-                            Get In Touch
-                        </span>
-                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-slate-900 mb-6">
-                            Let's Work <span className="text-amber-500">Together</span>
-                        </h1>
-                        <p className="text-slate-600 text-lg max-w-2xl mx-auto leading-relaxed">
-                            Have a project in mind? I'd love to hear about it. Let's collaborate and bring your ideas to life.
-                        </p>
-                    </div>
-                </Reveal>
-
-                {/* Contact Info Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-                    {contactInfo.map((info, i) => (
-                        <Reveal key={i} delay={i * 100} direction="up">
-                            <motion.div
-                                whileHover={{ y: -5, scale: 1.02 }}
-                                className="bg-white/80 backdrop-blur-sm p-8 rounded-2xl shadow-lg border border-gray-100 text-center group cursor-pointer"
-                            >
-                                <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-amber-400 to-yellow-500 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg group-hover:shadow-amber-300/50 transition-all duration-300 group-hover:scale-110">
-                                    {info.icon}
-                                </div>
-                                <h4 className="font-bold text-lg text-slate-800 mb-2">{info.title}</h4>
-                                {info.link ? (
-                                    <a href={info.link} className="text-slate-600 hover:text-amber-500 transition-colors">
-                                        {info.value}
-                                    </a>
-                                ) : (
-                                    <p className="text-slate-600">{info.value}</p>
-                                )}
-                            </motion.div>
-                        </Reveal>
-                    ))}
+          <div className={depth.formStage}>
+            <div className={depth.slab}>
+              {phase === 'sent' ? (
+                <div role="status" className="grid min-h-[400px] place-content-center gap-4 text-center">
+                  <FaPaperPlane size={34} className="mx-auto text-[#e0b988]" aria-hidden="true" />
+                  <h2 className="text-3xl font-semibold tracking-tight">Message sent</h2>
+                  <p className="text-zinc-400">I&apos;ll get back to you within 24 hours.</p>
+                  <button type="button" onClick={() => setPhase('idle')} className="mx-auto mt-3 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold hover:bg-white hover:text-black transition-colors cursor-pointer">
+                    Write another
+                  </button>
                 </div>
-
-                {/* Form & Social Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-                    {/* Contact Form */}
-                    <Reveal delay={100} className="lg:col-span-3">
-                        <div className="bg-white/90 backdrop-blur-sm p-8 md:p-10 rounded-3xl shadow-xl border border-gray-100">
-                            <h3 className="text-2xl md:text-3xl font-bold text-slate-800 mb-2">Send a Message</h3>
-                            <p className="text-slate-500 mb-8">I'll get back to you within 24 hours</p>
-
-                            <form onSubmit={handleSubmit} className="space-y-6">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">Your Name *</label>
-                                        <input
-                                            type="text"
-                                            name="name"
-                                            value={formData.name}
-                                            onChange={handleChange}
-                                            required
-                                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all duration-300"
-                                            placeholder="John Doe"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">Your Email *</label>
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            value={formData.email}
-                                            onChange={handleChange}
-                                            required
-                                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all duration-300"
-                                            placeholder="john@example.com"
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-slate-700 mb-2">Subject</label>
-                                    <input
-                                        type="text"
-                                        name="subject"
-                                        value={formData.subject}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all duration-300"
-                                        placeholder="Project Inquiry"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-slate-700 mb-2">Your Message *</label>
-                                    <textarea
-                                        name="message"
-                                        rows={5}
-                                        value={formData.message}
-                                        onChange={handleChange}
-                                        required
-                                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all duration-300 resize-none"
-                                        placeholder="Tell me about your project..."
-                                    />
-                                </div>
-                                <motion.button
-                                    type="submit"
-                                    disabled={submitting}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    className="w-auto flex items-center justify-center gap-2 px-8 py-2.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-black text-sm font-bold rounded-xl shadow-lg hover:shadow-amber-300/50 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <FaPaperPlane className="text-lg" />
-                                    {submitting ? "Sending..." : "Send Message"}
-                                </motion.button>
-                            </form>
-                        </div>
-                    </Reveal>
-
-                    {/* Social & Quick Contact */}
-                    <Reveal delay={200} className="lg:col-span-2">
-                        <div className="space-y-6 h-full flex flex-col">
-                            {/* Social Links */}
-                            <div className="bg-white/90 backdrop-blur-sm p-8 rounded-3xl shadow-xl border border-gray-100 flex-1">
-                                <h3 className="text-xl font-bold text-slate-800 mb-6">Connect With Me</h3>
-                                <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-4">
-                                    {socialLinks.map((social, i) => (
-                                        <motion.a
-                                            key={i}
-                                            href={social.href}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            whileHover={{ scale: 1.1, y: -3 }}
-                                            whileTap={{ scale: 0.95 }}
-                                            className={`w-14 h-14 flex items-center justify-center rounded-2xl bg-gray-100 text-gray-700 text-xl transition-all duration-300 ${social.color} hover:text-white`}
-                                            aria-label={social.label}
-                                        >
-                                            {social.icon}
-                                        </motion.a>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Quick Contact CTA */}
-                            <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100">
-                                <h3 className="text-lg font-bold mb-3 text-slate-900">Prefer a Quick Chat?</h3>
-                                <p className="text-slate-600 mb-6 text-sm">
-                                    Feel free to reach out directly via WhatsApp for faster responses.
-                                </p>
-                                <motion.a
-                                    href="https://wa.me/916392525639"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    whileHover={{ scale: 1.03 }}
-                                    whileTap={{ scale: 0.97 }}
-                                    className="flex items-center justify-center gap-2 w-auto px-8 py-2.5 bg-green-500 hover:bg-green-400 text-white text-sm font-bold rounded-xl transition-all duration-300"
-                                >
-                                    <FaWhatsapp className="text-lg" />
-                                    Chat on WhatsApp
-                                </motion.a>
-                            </div>
-                        </div>
-                    </Reveal>
-                </div>
+              ) : (
+                <form onSubmit={submit} className="space-y-5">
+                  <div>
+                    <h2 className="text-2xl font-semibold tracking-tight">Send a Message</h2>
+                    <p className="mt-1.5 text-sm text-zinc-400">I&apos;ll get back to you within 24 hours</p>
+                  </div>
+                  <input {...bind('website')} type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <label className="block text-sm text-zinc-300">Your name<input {...bind('name')} type="text" autoComplete="name" required minLength={2} maxLength={100} className={field} /></label>
+                    <label className="block text-sm text-zinc-300">Your email<input {...bind('email')} type="email" autoComplete="email" required className={field} /></label>
+                  </div>
+                  <label className="block text-sm text-zinc-300">Subject (optional)<input {...bind('subject')} type="text" maxLength={150} className={field} /></label>
+                  <label className="block text-sm text-zinc-300">Your message<textarea {...bind('message')} rows={4} required minLength={10} maxLength={4000} placeholder="Tell me about your project" className={field} /></label>
+                  {error && <p role="alert" className="text-sm text-[#ff9d8a]">{error}</p>}
+                  <button type="submit" disabled={phase === 'sending'} className="inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-black hover:bg-[#e0b988] disabled:opacity-60 transition-colors cursor-pointer">
+                    <FaPaperPlane size={12} aria-hidden="true" /> {phase === 'sending' ? 'Sending…' : 'Send message'}
+                  </button>
+                </form>
+              )}
             </div>
-        </section>
-    );
-};
+          </div>
+        </div>
+      </section>
 
-export default Contact;
+      <section aria-label="Other ways to reach me" className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
+        <h2 className="mb-12 text-3xl font-semibold tracking-tight sm:text-4xl">Prefer a quick chat?</h2>
+        <ul className={s.ways}>
+          {ways.map(({ icon: Icon, title, value, href, external }) => (
+            <li key={title}>
+              <Slab>
+                <a href={href} {...(external ? newTab : {})}>
+                  <Icon size={28} aria-hidden="true" className={`${depth.liftHigh} text-[#e0b988]`} />
+                  <span className={`${depth.lift} mt-9 block text-lg font-semibold`}>{title}</span>
+                  <span className="mt-1 block text-sm text-zinc-400 break-words">{value}</span>
+                </a>
+              </Slab>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-20 flex flex-wrap items-center gap-x-10 gap-y-5 border-t border-white/12 pt-8">
+          <h2 className="text-lg font-semibold">Connect with me</h2>
+          <ul className="flex flex-wrap gap-x-8 gap-y-3">
+            {socials.map(([label, Icon, href]) => (
+              <li key={label}>
+                <a href={href} {...newTab} className="inline-flex items-center gap-2.5 py-2 text-zinc-300 hover:text-[#e0b988] transition-colors">
+                  <Icon size={18} aria-hidden="true" /> {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </div>
+  );
+}

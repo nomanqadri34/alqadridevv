@@ -1,0 +1,34 @@
+.page { position: relative; overflow: hidden; background: #030304; color: #f4f4f5; font-family: var(--font-inter), system-ui, sans-serif; }
+
+.scene { position: relative; width: min(100%, 430px, max(62vh, 330px)); padding-top: min(32%, 138px); perspective: 1300px; }
+.fly { transform-style: preserve-3d; }
+.env { position: relative; aspect-ratio: 1.62; transform-style: preserve-3d; transform: rotateX(9deg) rotateY(17deg) rotateZ(-2deg); }
+.env > * { position: absolute; }
+.back { inset: 0; border-radius: 10px; background: #1b140d; box-shadow: 1px 1px 0 #3b2f21, 2px 2px 0 #34291d, 3px 3px 0 #2d2419, 4px 4px 0 #261e15, 5px 5px 0 #1f1911, 30px 40px 60px #000; }
+.flap {
+  left: 0; right: 0; top: 0; height: 60%; clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0;
+  background: linear-gradient(#8a6a43, #5d452b);
+}
+.pocket {
+  inset: 0; border-radius: 10px; clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%); transform: translateZ(14px);
+  background: linear-gradient(135deg, #58422a, #35271a 60%, #2a1f15);
+}
+.pocket::before { content: ''; position: absolute; inset: 0; background: linear-gradient(28deg, rgba(0, 0, 0, 0.28) 49.8%, transparent 50.2%), linear-gradient(-28deg, rgba(0, 0, 0, 0.28) 49.8%, transparent 50.2%); opacity: 0.5; }
+.address { position: absolute; left: 7%; bottom: 9%; font-size: 13px; line-height: 1.45; color: #f3dfc4; }
+.address b { display: block; font-size: 15px; font-weight: 650; }
+.stamp { position: absolute; right: 6%; bottom: 10%; width: 17%; aspect-ratio: 0.86; display: grid; place-items: center; background: #ead9bf; outline: 3px dotted #35271a; outline-offset: -1.5px; }
+.stamp img { width: 76%; height: auto; }
+.letter {
+  left: 4.5%; right: 4.5%; top: 5%; height: 91%; padding: 17px 20px; overflow: hidden; border-radius: 4px; color: #2b2118;
+  background: repeating-linear-gradient(transparent 0 23px, rgba(90, 66, 40, 0.16) 23px 24px) 0 40px, linear-gradient(#f6ecdc, #e6d6bd);
+}
+.letter p { font-size: 14px; line-height: 24px; overflow-wrap: anywhere; }
+.letter .subject { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.letter .text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.faint { color: #746149; }
+
+.ways { display: grid; gap: 20px; }
+.ways > * { perspective: 900px; }
+.ways a { display: block; padding: 24px; }
+@media (min-width: 640px) { .ways { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1100px) { .ways { grid-template-columns: repeat(4, 1fr); } }
