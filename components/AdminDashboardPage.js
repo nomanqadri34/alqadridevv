@@ -298,17 +298,17 @@ const AdminDashboard = () => {
 
 
     return (
-        <section className="min-h-screen bg-gray-100 py-8 px-4 sm:px-6 lg:px-8">
+        <section className="min-h-screen bg-white/5 py-8 px-4 sm:px-6 lg:px-8">
             <div className="max-w-7xl mx-auto">
-                <div className="bg-white shadow-md rounded-lg p-6 sm:p-8">
+                <div className="bg-zinc-950 shadow-md rounded-lg p-6 sm:p-8">
                     {/* Header and Buttons */}
                     <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
-                        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Blog Management</h1>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-white">Blog Management</h1>
                         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                             <button
                                 onClick={() => handleOpen()}
                                 disabled={loading}
-                                className="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-amber-500 hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-black bg-white hover:bg-white hover:text-black focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <AddIcon />
                                 New Blog
@@ -318,7 +318,7 @@ const AdminDashboard = () => {
                                     localStorage.removeItem('token');
                                     router.push('/login');
                                 }}
-                                className="inline-flex items-center justify-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="inline-flex items-center justify-center px-4 py-2 border border-white/10 shadow-sm text-sm font-medium rounded-md text-zinc-300 bg-zinc-950 hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 Logout
                             </button>
@@ -328,30 +328,30 @@ const AdminDashboard = () => {
                     {/* Blogs Table */}
                     {loading && blogs.length === 0 ? (
                         <div className="flex justify-center py-8">
-                            <svg className="animate-spin h-8 w-8 text-amber-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <svg className="animate-spin h-8 w-8 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l2.062-2.647zm10.928-4.223A7.962 7.962 0 0120 12h4c0-3.042-1.135-5.824-3-7.938l-2.062 2.647z"></path>
                             </svg>
                         </div>
                     ) : (blogs.length === 0 ? (
-                        <div className="text-center py-8 text-gray-500">No blogs found. Create a new one!</div>
+                        <div className="text-center py-8 text-zinc-500">No blogs found. Create a new one!</div>
                     ) : (
-                        <div className="overflow-x-auto shadow border border-gray-200 rounded-lg">
-                            <table className="min-w-full divide-y divide-gray-200 table-fixed">
-                                <thead className="bg-gray-50">
+                        <div className="overflow-x-auto shadow border border-white/10 rounded-lg">
+                            <table className="min-w-full divide-y divide-white/10 table-fixed">
+                                <thead className="bg-white/5">
                                     <tr>
-                                        <th scope="col" className="w-1/3 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
-                                        <th scope="col" className="w-1/5 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Author</th>
-                                        <th scope="col" className="hidden md:table-cell w-1/6 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                                        <th scope="col" className="w-1/8 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                        <th scope="col" className="w-20 px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                        <th scope="col" className="w-1/3 px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Title</th>
+                                        <th scope="col" className="w-1/5 px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Author</th>
+                                        <th scope="col" className="hidden md:table-cell w-1/6 px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Category</th>
+                                        <th scope="col" className="w-1/8 px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Status</th>
+                                        <th scope="col" className="w-20 px-4 py-3 text-center text-xs font-medium text-zinc-500 uppercase tracking-wider">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody className="bg-white divide-y divide-gray-200">
+                                <tbody className="bg-zinc-950 divide-y divide-white/10">
                                     {blogs.map((blog) => (
-                                        <tr key={blog._id} className="hover:bg-gray-50 transition-colors">
+                                        <tr key={blog._id} className="hover:bg-white/5 transition-colors">
                                             <td className="px-4 py-3">
-                                                <div className="text-sm text-gray-900 truncate max-w-xs" title={blog.title}>{blog.title}</div>
+                                                <div className="text-sm text-white truncate max-w-xs" title={blog.title}>{blog.title}</div>
                                             </td>
                                             <td className="px-4 py-3">
                                                 <div className="flex items-center">
@@ -361,18 +361,18 @@ const AdminDashboard = () => {
                                                         />
                                                     </div>
                                                     <div className="ml-3">
-                                                        <div className="text-sm font-medium text-gray-900">{blog.authorName}</div>
+                                                        <div className="text-sm font-medium text-white">{blog.authorName}</div>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td className="hidden md:table-cell px-4 py-3">
-                                                <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-700">
+                                                <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-white/5 text-zinc-300">
                                                     {blog.category}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3">
                                                 <span
-                                                    className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${blog.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'} capitalize`}
+                                                    className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${blog.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-white/5 text-zinc-300'} capitalize`}
                                                 >
                                                     {blog.status}
                                                 </span>
@@ -381,7 +381,7 @@ const AdminDashboard = () => {
                                                 <div className="flex justify-center gap-3">
                                                     <button
                                                         onClick={() => handleOpen(blog)}
-                                                        className="text-amber-600 hover:text-amber-800 p-1 rounded hover:bg-amber-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        className="text-zinc-300 hover:text-zinc-300 p-1 rounded hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                                         disabled={loading}
                                                         aria-label="Edit Blog"
                                                     >
@@ -415,16 +415,16 @@ const AdminDashboard = () => {
 
                         {/* Modal panel */}
                         <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-                        <div className="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full md:max-w-xl lg:max-w-2xl">
-                            <div className="bg-gray-50 px-4 py-3 sm:px-6 border-b border-gray-200">
-                                <h3 className="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                        <div className="relative inline-block align-bottom bg-zinc-950 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full md:max-w-xl lg:max-w-2xl">
+                            <div className="bg-white/5 px-4 py-3 sm:px-6 border-b border-white/10">
+                                <h3 className="text-lg leading-6 font-medium text-white" id="modal-title">
                                     {editingBlog ? 'Edit Blog' : 'Create New Blog'}
                                 </h3>
                             </div>
-                            <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4 max-h-[70vh] overflow-y-auto">
+                            <div className="bg-zinc-950 px-4 pt-5 pb-4 sm:p-6 sm:pb-4 max-h-[70vh] overflow-y-auto">
                                 <form onSubmit={handleSubmit} className="space-y-4">
                                     <div>
-                                        <label htmlFor="title" className="block text-sm font-medium text-gray-700">Title</label>
+                                        <label htmlFor="title" className="block text-sm font-medium text-zinc-300">Title</label>
                                         <input
                                             type="text"
                                             name="title"
@@ -433,11 +433,11 @@ const AdminDashboard = () => {
                                             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                                             required
                                             disabled={loading}
-                                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-amber-500 focus:border-amber-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="mt-1 block w-full border border-white/10 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-white/30 focus:border-white/25 disabled:opacity-50 disabled:cursor-not-allowed"
                                         />
                                     </div>
                                     <div>
-                                        <label htmlFor="authorName" className="block text-sm font-medium text-gray-700">Author Name</label>
+                                        <label htmlFor="authorName" className="block text-sm font-medium text-zinc-300">Author Name</label>
                                         <input
                                             type="text"
                                             name="authorName"
@@ -446,18 +446,18 @@ const AdminDashboard = () => {
                                             onChange={(e) => setFormData({ ...formData, authorName: e.target.value })}
                                             required
                                             disabled={loading}
-                                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-amber-500 focus:border-amber-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="mt-1 block w-full border border-white/10 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-white/30 focus:border-white/25 disabled:opacity-50 disabled:cursor-not-allowed"
                                         />
                                     </div>
                                     <div className="flex flex-col md:flex-row items-center gap-4">
                                         <div className="flex items-center gap-2">
                                             {/* Author Image Preview */}
                                             {formData.authorImage && (
-                                                <img src={formData.authorImage} alt={formData.authorName} className="w-14 h-14 rounded-full object-cover border-2 border-gray-300"
+                                                <img src={formData.authorImage} alt={formData.authorName} className="w-14 h-14 rounded-full object-cover border-2 border-white/10"
                                                     width="56" height="56" loading="lazy"
                                                 />
                                             )}
-                                            <label className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                                            <label className="inline-flex items-center px-4 py-2 border border-white/10 rounded-md shadow-sm text-sm font-medium text-zinc-300 bg-zinc-950 hover:bg-white/5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                                                 <CloudUploadIcon />
                                                 <span className="ml-2">Author Image</span>
                                                 <input
@@ -472,11 +472,11 @@ const AdminDashboard = () => {
                                         <div className="flex items-center gap-2">
                                             {/* Featured Image Preview */}
                                             {formData.featuredImage && (
-                                                <img src={formData.featuredImage} alt="Featured" className="w-32 h-20 object-cover rounded-md border-2 border-gray-300"
+                                                <img src={formData.featuredImage} alt="Featured" className="w-32 h-20 object-cover rounded-md border-2 border-white/10"
                                                     width="128" height="80" loading="lazy"
                                                 />
                                             )}
-                                            <label className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                                            <label className="inline-flex items-center px-4 py-2 border border-white/10 rounded-md shadow-sm text-sm font-medium text-zinc-300 bg-zinc-950 hover:bg-white/5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                                                 <CloudUploadIcon />
                                                 <span className="ml-2">Featured Image</span>
                                                 <input
@@ -490,14 +490,14 @@ const AdminDashboard = () => {
                                         </div>
                                     </div>
                                     <div>
-                                        <label htmlFor="category" className="block text-sm font-medium text-gray-700">Category</label>
+                                        <label htmlFor="category" className="block text-sm font-medium text-zinc-300">Category</label>
                                         <select
                                             name="category"
                                             id="category"
                                             value={formData.category}
                                             onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                                             disabled={loading}
-                                            className="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-amber-500 focus:border-amber-500 sm:text-sm rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-white/10 focus:outline-none focus:ring-white/30 focus:border-white/25 sm:text-sm rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                             <option value="Web Development">Web Development</option>
                                             <option value="App Development">App Development</option>
@@ -505,21 +505,21 @@ const AdminDashboard = () => {
                                         </select>
                                     </div>
                                     <div>
-                                        <label htmlFor="status" className="block text-sm font-medium text-gray-700">Status</label>
+                                        <label htmlFor="status" className="block text-sm font-medium text-zinc-300">Status</label>
                                         <select
                                             name="status"
                                             id="status"
                                             value={formData.status}
                                             onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                                             disabled={loading}
-                                            className="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-amber-500 focus:border-amber-500 sm:text-sm rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-white/10 focus:outline-none focus:ring-white/30 focus:border-white/25 sm:text-sm rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                             <option value="draft">Draft</option>
                                             <option value="published">Published</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label htmlFor="tags" className="block text-sm font-medium text-gray-700">Tags (comma-separated)</label>
+                                        <label htmlFor="tags" className="block text-sm font-medium text-zinc-300">Tags (comma-separated)</label>
                                         <input
                                             type="text"
                                             name="tags"
@@ -527,11 +527,11 @@ const AdminDashboard = () => {
                                             value={formData.tags}
                                             onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
                                             disabled={loading}
-                                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-amber-500 focus:border-amber-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                            className="mt-1 block w-full border border-white/10 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-white/30 focus:border-white/25 disabled:opacity-50 disabled:cursor-not-allowed"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
+                                        <label className="block text-sm font-medium text-zinc-300 mb-1">Content</label>
                                         {/* Rich Text Editor */}
                                         <div className="rich-text-editor">
                                             <RichTextEditor
@@ -545,12 +545,12 @@ const AdminDashboard = () => {
                                     </div>
                                 </form>
                             </div>
-                            <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-3">
+                            <div className="bg-white/5 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-3">
                                 <button
                                     type="button"
                                     onClick={handleSubmit}
                                     disabled={loading}
-                                    className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-amber-500 text-base font-medium text-white hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-white text-base font-medium text-black hover:bg-white hover:text-black focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/30 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {loading ? (
                                         <SpinnerIcon />
@@ -562,7 +562,7 @@ const AdminDashboard = () => {
                                     type="button"
                                     onClick={handleClose}
                                     disabled={loading}
-                                    className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="mt-3 w-full inline-flex justify-center rounded-md border border-white/10 shadow-sm px-4 py-2 bg-zinc-950 text-base font-medium text-zinc-300 hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/30 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Cancel
                                 </button>

@@ -1,0 +1,298 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { AvatarRig, type Gesture, type HandShape, type Reach, type Side } from '@/lib/three/avatarRig';
+import { tuneAvatarMaterial } from '@/lib/three/avatarMaterials';
+import { layoutFor, type Showcase } from '@/lib/three/showcase';
+
+// Bump the version whenever the file changes, so browsers fetch the new one
+const MODEL = '/models/noman-web.glb?v=3';
+const SCALE = 1.27;
+const FLOOR_Y = -1.46;
+const NO_HANDS = { L: null, R: null };
+const { damp, clamp } = THREE.MathUtils;
+
+/** Shared, mutable link between the page controls and the render loop. */
+export interface AvatarControl {
+  gesture: Gesture;
+  held: Record<Side, THREE.Vector3 | null>;
+  heldShape: HandShape;
+  dragging: Side | null;
+  /** Pointer over the stage, -1..1. */
+  pointer: { x: number; y: number };
+  /** Arrow-key nudges waiting to be applied, in metres. */
+  nudge: { side: Side; x: number; y: number } | null;
+  handles: Record<Side, HTMLElement | null>;
+  bubble: HTMLElement | null;
+}
+
+export const createAvatarControl = (): AvatarControl => ({
+  gesture: 'relax',
+  held: { L: null, R: null },
+  heldShape: 'open',
+  dragging: null,
+  pointer: { x: 0, y: 0 },
+  nudge: null,
+  handles: { L: null, R: null },
+  bubble: null,
+});
+
+/** True while the visitor is using the hands, so the avatar faces them. */
+export const isEngaged = (c: AvatarControl) =>
+  c.gesture !== 'relax' || Boolean(c.held.L || c.held.R || c.dragging);
+
+/** Keep hands in front of the body and off the far side of the chest. */
+function limitHand(p: THREE.Vector3, side: Side) {
+  const sign = side === 'L' ? 1 : -1;
+  p.x = sign * clamp(p.x * sign, -0.2, 0.75);
+  p.y = clamp(p.y, 0.72, 2);
+  p.z = 0.29 - clamp(Math.abs(p.x) - 0.25, 0, 0.5) * 0.45;
+  return p;
+}
+
+const Up = new THREE.Vector3(0, 1, 0);
+
+/** Where the left hand should be during the monitor sequence. */
+function reachFor(show: Showcase, stacked: boolean, toRig: THREE.Matrix4, yaw: number): Reach | null {
+  const point = (v: THREE.Vector3) => v.applyMatrix4(toRig);
+  const dir = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).normalize().applyAxisAngle(Up, -yaw);
+  if (show.phase === 'close') return null;
+  if (show.phase === 'on' && show.t > 0.75) {
+    // Presents the screen, then lets the arm fall as people do once they have pointed
+    if (stacked || show.t > 6.5) return null;
+    // Elbow by the ribs, hand in front of the frame so it never hides the fingers, palm turning over towards the screen
+    const s = show.t - 0.75;
+    const turnOver = clamp(s / 1.1, 0, 1);
+    const beat = Math.sin(s * 1.9) * Math.exp(-s * 0.25);
+    return {
+      tip: new THREE.Vector3(0.375 + beat * 0.018, 1.17 + beat * 0.014, 0.235),
+      fingers: null,
+      palm: new THREE.Vector3(-0.35 + turnOver * 0.3 + beat * 0.12, 0.35 + turnOver * 0.5, 0.75 - turnOver * 0.25),
+      shape: 'present',
+    };
+  }
+  // Hover just off the glass, then press
+  const press = show.phase === 'on' ? 1 : show.phase === 'tap' ? clamp((show.t - 0.38) / 0.2, 0, 1) : 0;
+  const away = (1 - press) * 0.12;
+  const fingers = stacked ? dir(0.12, 1, -0.3) : dir(0.82, 0.1, -0.56);
+  return {
+    tip: point(show.touch.clone().add(new THREE.Vector3(stacked ? 0 : -away * 0.7, stacked ? -away : 0, away * 0.8))),
+    fingers,
+    palm: stacked ? dir(0, 0.3, -1) : dir(-0.1, -1, -0.15),
+    shape: 'point',
+  };
+}
+
+export default function RiggedAvatar({
+  controlRef,
+  showRef,
+  keysRef,
+  avatarPosRef,
+  avatarYawRef,
+  yawRef,
+  onAvatarPointerDown,
+  onReady,
+}: {
+  controlRef: React.MutableRefObject<AvatarControl>;
+  showRef: React.MutableRefObject<Showcase | null>;
+  keysRef: React.MutableRefObject<Record<string, boolean>>;
+  avatarPosRef: React.MutableRefObject<{ x: number; z: number }>;
+  avatarYawRef: React.MutableRefObject<number>;
+  yawRef: React.MutableRefObject<number>;
+  onAvatarPointerDown: (clientX: number, clientY: number) => void;
+  onReady: (ok: boolean) => void;
+}) {
+  const gl = useThree((s) => s.gl);
+  const groupRef = useRef<THREE.Group>(null);
+  const [avatar, setAvatar] = useState<{ scene: THREE.Group; rig: AvatarRig } | null>(null);
+  const tmp = useMemo(
+    () => ({ ray: new THREE.Raycaster(), plane: new THREE.Plane(), inv: new THREE.Matrix4(), v: new THREE.Vector3(), ndc: new THREE.Vector2() }),
+    [],
+  );
+
+  useEffect(() => {
+    let alive = true;
+    let scene: THREE.Group | null = null;
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    pmrem.dispose();
+
+    const dispose = () => {
+      scene?.traverse((o) => {
+        const mesh = o as THREE.SkinnedMesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        mesh.skeleton?.dispose();
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        for (const map of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap]) map?.dispose();
+        mat.dispose();
+      });
+      env.dispose();
+    };
+
+    new GLTFLoader()
+      .setMeshoptDecoder(MeshoptDecoder)
+      .loadAsync(MODEL)
+      .then((gltf) => {
+        scene = gltf.scene;
+        if (!alive) return dispose();
+        const rig = new AvatarRig(scene);
+        scene.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          mesh.frustumCulled = false;
+          // Picking uses a simple box; testing the skinned mesh is slow
+          mesh.raycast = () => {};
+          tuneAvatarMaterial(mesh.material as THREE.MeshStandardMaterial, env.texture);
+        });
+        setAvatar({ scene, rig });
+        onReady(true);
+      })
+      .catch((err) => {
+        console.error('3D avatar failed to load', err);
+        if (alive) onReady(false);
+      });
+
+    return () => {
+      alive = false;
+      if (scene) dispose();
+    };
+  }, [gl, onReady]);
+
+  useEffect(
+    () => () => {
+      document.body.style.cursor = 'auto';
+    },
+    [],
+  );
+
+  useFrame((state, delta) => {
+    const group = groupRef.current;
+    if (!group || !avatar) return;
+    const dt = Math.min(delta, 0.05);
+    const c = controlRef.current;
+    const keys = keysRef.current;
+    const pos = avatarPosRef.current;
+    const show = showRef.current;
+    const stage = show ? layoutFor(state.size.width / state.size.height) : null;
+
+    let vx = 0;
+    let vz = 0;
+    if (keys.ArrowLeft || keys.KeyA) vx -= 1;
+    if (keys.ArrowRight || keys.KeyD) vx += 1;
+    if (keys.ArrowUp || keys.KeyW) vz -= 1;
+    if (keys.ArrowDown || keys.KeyS) vz += 1;
+    if (show && stage) {
+      // Walk to the mark beside the monitor, and home again afterwards
+      const goal = show.phase === 'close' ? { x: 0, z: 0 } : stage.avatar;
+      const dx = goal.x - pos.x;
+      const dz = goal.z - pos.z;
+      const left = Math.hypot(dx, dz);
+      const step = Math.min(left, 1.7 * dt);
+      if (left > 0.001) {
+        pos.x += (dx / left) * step;
+        pos.z += (dz / left) * step;
+      }
+    } else if (vx || vz) {
+      const step = (1.6 * dt) / Math.hypot(vx, vz);
+      pos.x = clamp(pos.x + vx * step, -2.3, 2.3);
+      pos.z = clamp(pos.z + vz * step, -1.6, 1.45);
+    }
+
+    const px = group.position.x;
+    const pz = group.position.z;
+    group.position.x = damp(px, pos.x, 7, dt);
+    group.position.z = damp(pz, pos.z, 7, dt);
+    const mx = group.position.x - px;
+    const mz = group.position.z - pz;
+    const speed = Math.hypot(mx, mz) / Math.max(dt, 0.001);
+    const engaged = isEngaged(c);
+
+    // Face the visitor while the hands are in use, the way he walks while
+    // walking, and otherwise turn with the room
+    const walking = speed > (show ? 0.5 : 0.25);
+    const wanted = show && stage && show.phase !== 'close' && !walking ? stage.avatarYaw : engaged && !show ? 0 : walking ? Math.atan2(mx, mz) : yawRef.current + avatarYawRef.current;
+    const diff = Math.atan2(Math.sin(wanted - group.rotation.y), Math.cos(wanted - group.rotation.y));
+    group.rotation.y += diff * (1 - Math.exp(-6 * dt));
+    group.updateMatrixWorld();
+
+    const { ray, plane, inv, v, ndc } = tmp;
+    inv.copy(group.matrixWorld).invert();
+    if (c.dragging && !show) {
+      ray.setFromCamera(ndc.set(c.pointer.x, c.pointer.y), state.camera);
+      ray.ray.applyMatrix4(inv);
+      plane.set(v.set(0, 0, 1), -0.27);
+      const hit = ray.ray.intersectPlane(plane, v);
+      if (hit) {
+        // The handle sits on the palm, a little above the wrist
+        hit.y -= 0.05;
+        c.held[c.dragging] = limitHand(hit.clone(), c.dragging);
+      }
+    }
+    if (c.nudge) {
+      const { side, x, y } = c.nudge;
+      const from = c.held[side] ?? avatar.rig.hands[side].clone();
+      c.held[side] = limitHand(from.clone().add(v.set(x, y, 0)), side);
+      c.nudge = null;
+    }
+
+    const facing = Math.cos(group.rotation.y) > 0.2;
+    const watching = show && show.phase !== 'close' && !(show.phase === 'on' && show.t > 1.4);
+    if (show && stage) {
+      show.ready = !walking && Math.cos(stage.avatarYaw - group.rotation.y) > 0.93;
+    }
+    const reach = show && stage && (show.ready || show.phase === 'on') ? reachFor(show, stage.stacked, inv, group.rotation.y) : null;
+    avatar.rig.update(dt, state.clock.elapsedTime, {
+      reach,
+      gesture: show ? 'relax' : c.gesture,
+      held: show ? NO_HANDS : c.held,
+      heldShape: c.heldShape,
+      look: watching ? (stage?.stacked ? { x: 0.1, y: 1.4 } : { x: 1.1, y: 0 }) : facing ? { x: c.pointer.x, y: c.pointer.y } : { x: 0, y: 0 },
+      walk: speed / SCALE,
+    });
+
+    // Pin the DOM drag handles to the hands
+    for (const side of ['L', 'R'] as Side[]) {
+      const el = c.handles[side];
+      if (!el) continue;
+      v.copy(avatar.rig.hands[side]).applyMatrix4(group.matrixWorld).project(state.camera);
+      const x = (v.x * 0.5 + 0.5) * state.size.width;
+      const y = (0.5 - v.y * 0.5) * state.size.height;
+      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+      el.style.visibility = facing && !show ? 'visible' : 'hidden';
+    }
+    if (c.bubble) {
+      v.copy(avatar.rig.crown).applyMatrix4(group.matrixWorld).project(state.camera);
+      c.bubble.style.transform = `translate(${(v.x * 0.5 + 0.5) * state.size.width}px, ${(0.5 - v.y * 0.5) * state.size.height}px)`;
+    }
+  });
+
+  if (!avatar) return null;
+  return (
+    <group ref={groupRef} position={[0, FLOOR_Y, 0]} scale={SCALE}>
+      <primitive object={avatar.scene} />
+      <mesh
+        position={[0, 0.9, 0]}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          onAvatarPointerDown(e.clientX, e.clientY);
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'move';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+      >
+        <boxGeometry args={[0.5, 1.8, 0.4]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
+    </group>
+  );
+}

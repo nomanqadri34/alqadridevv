@@ -1,0 +1,202 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import Link from 'next/link';
+import { FaExternalLinkAlt, FaAward, FaBookOpen, FaQuoteRight, FaArrowLeft, FaCheckCircle } from 'react-icons/fa';
+import { research } from '@/lib/data/research';
+import { site, absoluteUrl } from '@/lib/site';
+import JsonLd from '@/components/seo/JsonLd';
+import { breadcrumbSchema, graph, scholarlyArticleSchema } from '@/lib/seo/jsonld';
+
+export const metadata: Metadata = {
+  title: `${research.shortTitle} | Published Research Paper (${research.paperId}) — ${site.name}`,
+  description: research.abstract.slice(0, 160),
+  alternates: { canonical: absoluteUrl('/research') },
+  openGraph: {
+    title: research.title,
+    description: research.abstract.slice(0, 200),
+    url: absoluteUrl('/research'),
+    type: 'article',
+    images: [{ url: research.certificate, width: 1024, height: 726, alt: research.certificateAlt }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: research.title,
+    description: research.abstract.slice(0, 180),
+    images: [research.certificate],
+  },
+};
+
+export default function ResearchPage() {
+  const schema = graph(
+    scholarlyArticleSchema(),
+    breadcrumbSchema([{ name: 'Published Research', path: '/research' }]),
+  );
+
+  const bibtex = `@article{Qadri2026HybridRAG,
+  author  = {Mohd Noman Qadri},
+  title   = {${research.title}},
+  journal = {${research.journal}},
+  volume  = {${research.volume}},
+  number  = {${research.issue}},
+  year    = {2026},
+  month   = {sep},
+  issn    = {${research.issn}},
+  doi     = {${research.doi}},
+  url     = {${research.url}}
+}`;
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 py-14 px-4 sm:px-6 lg:px-8">
+      <JsonLd data={schema} />
+
+      <div className="max-w-5xl mx-auto">
+        <nav aria-label="Breadcrumb" className="mb-8">
+          <Link
+            href="/#research"
+            className="inline-flex items-center gap-2 text-sm text-white hover:text-zinc-200 font-medium"
+          >
+            <FaArrowLeft /> Back to Portfolio
+          </Link>
+        </nav>
+
+        {/* Header */}
+        <header className="rounded-3xl bg-zinc-900/80 border border-white/10 p-6 sm:p-10 shadow-2xl backdrop-blur-xl">
+          <div className="flex flex-wrap items-center gap-2.5 mb-4">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/15 text-zinc-200 text-xs font-bold uppercase tracking-wider">
+              <FaAward /> Peer-Reviewed Publication · {research.paperId}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold">
+              Impact Factor: 9.88
+            </span>
+            <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold">
+              E-ISSN: {research.issn}
+            </span>
+          </div>
+
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-white leading-tight mb-4">
+            {research.title}
+          </h1>
+
+          <p className="text-sm sm:text-base text-zinc-300 mb-6">
+            <strong>Author:</strong> {research.author} · <strong>Journal:</strong> {research.journal} ·{' '}
+            <strong>Volume {research.volume}, Issue {research.issue}</strong> ({research.period}) ·{' '}
+            <strong>Published:</strong> {research.datePublished}
+          </p>
+
+          <div className="flex flex-wrap gap-3">
+            <a
+              href={research.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-white hover:text-black text-black font-bold text-sm transition-transform hover:scale-105"
+            >
+              <FaBookOpen /> View on IJSAT ({research.paperId}) <FaExternalLinkAlt className="text-xs" />
+            </a>
+            <a
+              href={research.doiUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-white/15 font-semibold text-sm transition-colors"
+            >
+              DOI: {research.doi} <FaExternalLinkAlt className="text-xs" />
+            </a>
+          </div>
+        </header>
+
+        {/* Key Quantitative Metrics */}
+        <section aria-label="Research Metrics" className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-8">
+          {research.highlights.map((h) => (
+            <div
+              key={h.label}
+              className="rounded-2xl bg-zinc-900/75 border border-white/10 p-5 text-center"
+            >
+              <div className="text-2xl sm:text-3xl font-extrabold text-white">{h.value}</div>
+              <div className="text-xs sm:text-sm text-zinc-400 mt-1">{h.label}</div>
+            </div>
+          ))}
+        </section>
+
+        {/* Certificate + Abstract Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start my-10">
+          <div className="lg:col-span-6 rounded-3xl overflow-hidden bg-zinc-900 border border-white/15 shadow-xl p-3">
+            <div className="relative aspect-[1.414/1] w-full rounded-2xl overflow-hidden">
+              <Image
+                src={research.certificate}
+                alt={research.certificateAlt}
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-contain bg-zinc-950"
+                priority
+              />
+            </div>
+            <p className="text-center text-xs text-zinc-400 mt-3">
+              Official Certificate of Publication — {research.journalShort} ({research.paperId})
+            </p>
+          </div>
+
+          <div className="lg:col-span-6 space-y-6">
+            <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-white mb-3">Abstract</h2>
+              <p className="text-zinc-300 text-sm sm:text-base leading-relaxed">{research.abstract}</p>
+            </section>
+
+            <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-6 sm:p-8">
+              <h2 className="text-lg font-bold text-white mb-3">Key Contributions</h2>
+              <ul className="space-y-2.5 text-sm text-zinc-300">
+                <li className="flex items-start gap-2.5">
+                  <FaCheckCircle className="text-white mt-1 flex-shrink-0" />
+                  <span>
+                    <strong>Leakage-Mitigated ML Pipeline:</strong> TF-IDF + Random Forest trained on a balanced subset
+                    from 50,000 GitHub issue records, achieving a cross-validated F1-score of <strong>0.787</strong>{' '}
+                    with heuristic label-generating keywords stripped.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <FaCheckCircle className="text-white mt-1 flex-shrink-0" />
+                  <span>
+                    <strong>Interactive RAG Engine:</strong> Qdrant vector storage enabling natural-language querying
+                    over repositories alongside 14 static vulnerability and code-smell parsing rules.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <FaCheckCircle className="text-white mt-1 flex-shrink-0" />
+                  <span>
+                    <strong>Dual-Level Risk Scoring:</strong> Combines file-level ML predictions with empirical
+                    repository-level commit metrics.
+                  </span>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+
+        {/* Keywords & BibTeX */}
+        <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-6 sm:p-8 space-y-6">
+          <div>
+            <h2 className="text-lg font-bold text-white mb-3">Keywords</h2>
+            <div className="flex flex-wrap gap-2">
+              {research.keywords.map((kw) => (
+                <span
+                  key={kw}
+                  className="px-3 py-1 rounded-full bg-zinc-800 text-zinc-200 border border-white/10 text-xs font-medium"
+                >
+                  {kw}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h2 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
+              <FaQuoteRight className="text-white text-sm" /> Cite This Paper (BibTeX)
+            </h2>
+            <pre className="p-4 rounded-2xl bg-black/70 border border-white/10 text-xs text-zinc-200 overflow-x-auto font-mono">
+              {bibtex}
+            </pre>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+

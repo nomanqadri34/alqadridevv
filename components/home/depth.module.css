@@ -1,0 +1,75 @@
+/* Shared 3D building blocks for the home page. */
+.slab {
+  position: relative; border-radius: 16px; transform-style: preserve-3d;
+  background: linear-gradient(145deg, #16130f, #08080a 62%); border: 1px solid rgba(224, 185, 136, 0.24);
+  /* stepped shadows read as the thick lower-right side of a solid block */
+  box-shadow: 1px 1px 0 #3b2f21, 2px 2px 0 #34291d, 3px 3px 0 #2d2419, 4px 4px 0 #261e15, 5px 5px 0 #1f1911, 6px 6px 0 #18130d,
+    20px 28px 46px rgba(0, 0, 0, 0.85);
+  transform: var(--rest, translateZ(0)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s;
+}
+.cell:hover .slab { border-color: rgba(224, 185, 136, 0.65); }
+.cell { transform-style: preserve-3d; }
+@media (min-width: 1024px) {
+  .lift { transform: translateZ(30px); }
+  .liftHigh { transform: translateZ(54px); }
+}
+
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; perspective: 900px; }
+.metrics .slab { padding: 18px; --rest: rotateX(8deg) rotateY(12deg); }
+.metrics .cell:nth-child(even) .slab { --rest: rotateX(8deg) rotateY(-12deg); }
+.metrics .cell:hover .slab { --rest: translateZ(30px); }
+
+/* Degrees climb toward the viewer, newest on top. */
+.stairs { display: grid; gap: 16px; perspective: 1300px; }
+.stairs .slab { padding: 20px 24px; }
+@media (min-width: 640px) {
+  .stairs { gap: 10px; }
+  .stairs .cell { margin-left: calc(var(--i) * 26px); margin-right: calc((3 - var(--i)) * 14px + 10px); }
+  .stairs .slab { --rest: translateZ(calc((3 - var(--i)) * 20px - 30px)) rotateX(10deg) rotateY(-13deg); }
+  .stairs .cell:hover .slab { --rest: translateZ(60px); }
+}
+
+/* Skill groups stand on a curved wall around the viewer. */
+.wall { display: grid; gap: 20px; perspective: 1300px; }
+.wall .slab { height: 100%; padding: 26px; }
+@media (min-width: 640px) { .wall { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) {
+  .wall { gap: 24px 18px; }
+  .wall .cell:nth-child(odd) .slab { --rest: rotateY(13deg); }
+  .wall .cell:nth-child(even) .slab { --rest: rotateY(-13deg); }
+  .wall .cell:hover { z-index: 2; }
+  .wall .cell:hover .slab { --rest: translateZ(46px); }
+}
+
+/* Client feedback turns like a drum. */
+.drum { position: relative; height: var(--face); perspective: 1200px; perspective-origin: 50% -35%; margin-top: 64px; }
+.face {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 28px clamp(24px, 5vw, 64px);
+  border-radius: 20px; border: 1px solid rgba(224, 185, 136, 0.28); background: linear-gradient(145deg, #1b1610, #070708 65%);
+  backface-visibility: hidden;
+}
+.face > * { transition: opacity 0.35s; }
+.face[aria-hidden='true'] > * { opacity: 0; }
+.drum { --face: 330px; }
+@media (min-width: 768px) { .drum { --face: 270px; perspective-origin: 50% -90%; } }
+
+/* A grid floor running to the horizon under the contact form. */
+.ground { position: absolute; inset: auto 0 0; height: 62%; overflow: hidden; perspective: 420px; perspective-origin: 50% -20%; pointer-events: none; mask-image: linear-gradient(transparent, #000 45%); }
+.grid {
+  position: absolute; left: -120%; right: -120%; top: 0; height: 900px; transform-origin: 50% 0; transform: translateZ(-500px) rotateX(78deg);
+  background-image: linear-gradient(rgba(224, 185, 136, 0.34) 1px, transparent 1px), linear-gradient(90deg, rgba(224, 185, 136, 0.34) 1px, transparent 1px);
+  background-size: 80px 80px; background-position: 50% var(--run, 0px);
+}
+.formStage { perspective: 1300px; }
+.formStage .slab { padding: clamp(22px, 3vw, 34px); }
+@media (min-width: 1024px) {
+  .formStage .slab { --rest: rotateY(-15deg) rotateX(5deg); }
+  .formStage:hover .slab, .formStage:focus-within .slab { --rest: translateZ(0); }
+}
+/* Same block, but framer-motion owns the transform. */
+.jobSlab {
+  border-radius: 16px; background: linear-gradient(145deg, #16130f, #08080a 62%); border: 1px solid rgba(224, 185, 136, 0.24); transition: border-color 0.3s;
+  box-shadow: 1px 1px 0 #3b2f21, 2px 2px 0 #34291d, 3px 3px 0 #2d2419, 4px 4px 0 #261e15, 5px 5px 0 #1f1911, 6px 6px 0 #18130d, 20px 28px 46px rgba(0, 0, 0, 0.85);
+}
+.jobSlab:hover { border-color: rgba(224, 185, 136, 0.65); }

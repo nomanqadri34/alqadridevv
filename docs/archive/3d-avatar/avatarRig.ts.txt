@@ -1,0 +1,442 @@
+import * as THREE from 'three';
+
+/**
+ * Drives the 205-bone avatar without baked clips: two-bone arm IK, per-finger
+ * poses, a walk cycle, breathing and head look.
+ *
+ * Every rotation is a "delta" from the rest pose, expressed in rig space, so
+ * the bones' own local axes never matter: world = accumulatedDelta * restWorld.
+ */
+
+export type Side = 'L' | 'R';
+export type Gesture =
+  | 'relax'
+  | 'wave'
+  | 'namaste'
+  | 'welcome'
+  | 'thumbsUp'
+  | 'peace'
+  | 'point'
+  | 'fist';
+export type HandShape = 'present' | 'relax' | 'open' | 'fist' | 'point' | 'peace' | 'thumbsUp' | 'flat';
+
+/** Where the left hand goes during the monitor sequence (rig space). */
+export interface Reach {
+  /** Target for the index fingertip, or for the wrist when `fingers` is null. */
+  tip: THREE.Vector3;
+  /** Null lets the hand follow the forearm, as a relaxed hand does. */
+  fingers: THREE.Vector3 | null;
+  palm: THREE.Vector3;
+  shape: HandShape;
+}
+
+export interface RigInput {
+  reach: Reach | null;
+  gesture: Gesture;
+  /** Wrist positions the visitor has dragged to, in rig space. */
+  held: Record<Side, THREE.Vector3 | null>;
+  heldShape: HandShape;
+  /** Pointer in -1..1, used for the head and for pointing. */
+  look: { x: number; y: number };
+  /** Walking speed, 0 = standing. */
+  walk: number;
+}
+
+const SIDES: Side[] = ['L', 'R'];
+const FINGERS = [2, 3, 4, 5] as const;
+const { damp, clamp, degToRad } = THREE.MathUtils;
+const Y = new THREE.Vector3(0, 1, 0);
+
+type Curl = [number, number, number];
+interface Shape {
+  fingers: [Curl, Curl, Curl, Curl];
+  /** Sideways spread per finger, positive = towards the thumb. */
+  spread: [number, number, number, number];
+  /** Curl per thumb joint, then how far it lifts off the palm. */
+  thumb: [number, number, number, number];
+}
+
+const STRAIGHT: Curl = [-14, -26, -12];
+const CLOSED: Curl = [62, 68, 48];
+const SHAPES: Record<HandShape, Shape> = {
+  // Fingers curl a little more towards the little finger, as they do in life
+  relax: { fingers: [[-3, -4, 0], [0, 0, 0], [4, 5, 3], [7, 8, 5]], spread: [0, 0, 0, 0], thumb: [0, 0, 0, 0] },
+  open: { fingers: [[-11, -20, -8], [-13, -24, -10], [-10, -21, -8], [-6, -15, -6]], spread: [7, 1, -4, -10], thumb: [-18, -8, -6, 0] },
+  present: { fingers: [[-12, -17, -7], [-6, -11, -5], [1, -4, -2], [6, 1, 0]], spread: [4, 1, -2, -5], thumb: [-13, -5, -4, 0] },
+  flat: { fingers: [STRAIGHT, STRAIGHT, STRAIGHT, STRAIGHT], spread: [0, 0, 0, 0], thumb: [-4, -4, -6, 0] },
+  fist: { fingers: [CLOSED, CLOSED, CLOSED, CLOSED], spread: [0, 0, 0, 0], thumb: [20, 26, 34, 14] },
+  point: { fingers: [STRAIGHT, CLOSED, CLOSED, CLOSED], spread: [0, 0, 0, 0], thumb: [18, 24, 30, 12] },
+  peace: { fingers: [STRAIGHT, STRAIGHT, CLOSED, CLOSED], spread: [11, -8, 0, 0], thumb: [24, 30, 36, 14] },
+  thumbsUp: { fingers: [CLOSED, CLOSED, CLOSED, CLOSED], spread: [0, 0, 0, 0], thumb: [-38, -14, -14, 0] },
+};
+
+/** Rotation that carries direction+normal (a, n) onto (b, m). */
+function frame(dir: THREE.Vector3, normal: THREE.Vector3) {
+  const x = dir.clone().normalize();
+  const y = normal.clone().addScaledVector(x, -normal.dot(x)).normalize();
+  const z = new THREE.Vector3().crossVectors(x, y);
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+}
+const between = (from: THREE.Quaternion, to: THREE.Quaternion) =>
+  to.clone().multiply(from.clone().invert());
+const turn = (axis: THREE.Vector3, deg: number) =>
+  new THREE.Quaternion().setFromAxisAngle(axis, degToRad(deg));
+/** Signed angle of q's rotation around a unit axis. */
+function twistAngle(q: THREE.Quaternion, axis: THREE.Vector3) {
+  let a = 2 * Math.atan2(q.x * axis.x + q.y * axis.y + q.z * axis.z, q.w);
+  if (a > Math.PI) a -= Math.PI * 2;
+  if (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+interface Joint {
+  bone: THREE.Object3D;
+  parent: Joint | null;
+  pos: THREE.Vector3;
+  restWorld: THREE.Quaternion;
+  parentWorldInv: THREE.Quaternion;
+  /** Accumulated delta and position for the current frame. */
+  D: THREE.Quaternion;
+  P: THREE.Vector3;
+}
+
+interface Arm {
+  sign: number;
+  upperLen: number;
+  foreLen: number;
+  upperFrame: THREE.Quaternion;
+  foreFrame: THREE.Quaternion;
+  handFrame: THREE.Quaternion;
+  upperDir: THREE.Vector3;
+  fingerAxis: THREE.Vector3;
+  palm: THREE.Vector3;
+  thumbAxis: THREE.Vector3;
+  thumbLift: THREE.Vector3;
+  weight: number;
+  target: THREE.Vector3;
+  fingerDir: THREE.Vector3;
+  palmDir: THREE.Vector3;
+  curls: number[];
+  /** Learned correction that brings the fingertip exactly onto its goal. */
+  tipFix: THREE.Vector3;
+}
+
+export class AvatarRig {
+  private joints = new Map<string, Joint>();
+  private arms: Record<Side, Arm>;
+  /** Top of the head in rig space, for the speech bubble. */
+  readonly crown = new THREE.Vector3(0, 1.78, 0);
+  private head: THREE.Mesh | null = null;
+  private look = { x: 0, y: 0 };
+  private phase = 0;
+  private stride = 0;
+  private smile = 0;
+  private nextBlink = 2;
+  private blinkAt = -1;
+  /** Wrist centres in rig space, for placing the drag handles. */
+  readonly hands: Record<Side, THREE.Vector3> = { L: new THREE.Vector3(), R: new THREE.Vector3() };
+
+  /** `root` must still be detached and in its rest pose. */
+  constructor(root: THREE.Object3D) {
+    root.updateMatrixWorld(true);
+    const names = ['spine02', 'spine03', 'neck02', 'head'];
+    for (const s of SIDES) {
+      names.push(`clavicle${s}`, `upperarm01${s}`, `upperarm02${s}`, `lowerarm01${s}`, `lowerarm02${s}`, `wrist${s}`);
+      names.push(`upperleg01${s}`, `lowerleg01${s}`, `foot${s}`);
+      for (let f = 1; f <= 5; f++) for (let k = 1; k <= 3; k++) names.push(`finger${f}-${k}${s}`);
+    }
+    const bones = new Map<string, THREE.Object3D>();
+    root.traverse((o) => {
+      if (names.includes(o.name)) bones.set(o.name, o);
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh && mesh.morphTargetDictionary?.Blink_L !== undefined) this.head = mesh;
+    });
+    const missing = names.filter((n) => !bones.has(n));
+    if (missing.length) throw new Error(`Avatar bones missing: ${missing.join(', ')}`);
+
+    const depth = (o: THREE.Object3D) => {
+      let d = 0;
+      for (let p = o.parent; p; p = p.parent) d++;
+      return d;
+    };
+    const byBone = new Map<THREE.Object3D, Joint>();
+    for (const [name, bone] of [...bones].sort((a, b) => depth(a[1]) - depth(b[1]))) {
+      let parent: Joint | null = null;
+      for (let p = bone.parent; p && !parent; p = p.parent) parent = byBone.get(p) ?? null;
+      const pos = bone.getWorldPosition(new THREE.Vector3());
+      const joint: Joint = {
+        bone,
+        parent,
+        pos,
+        restWorld: bone.getWorldQuaternion(new THREE.Quaternion()),
+        parentWorldInv: bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert(),
+        D: new THREE.Quaternion(),
+        P: pos.clone(),
+      };
+      byBone.set(bone, joint);
+      this.joints.set(name, joint);
+    }
+    this.arms = { L: this.measureArm('L'), R: this.measureArm('R') };
+  }
+
+  private j(name: string) {
+    return this.joints.get(name)!;
+  }
+
+  private measureArm(s: Side): Arm {
+    const p = (n: string) => this.j(n + s).pos;
+    const sign = s === 'L' ? 1 : -1;
+    const upper = p('lowerarm01').clone().sub(p('upperarm01'));
+    const fore = p('wrist').clone().sub(p('lowerarm01'));
+    const hinge = new THREE.Vector3().crossVectors(upper, fore).normalize();
+    const fingerDir = p('finger3-1').clone().sub(p('wrist')).normalize();
+    const across = p('finger2-1').clone().sub(p('finger5-1'));
+    const palm = new THREE.Vector3().crossVectors(fingerDir, across).normalize();
+    // At rest the palms face the thighs
+    if (palm.x * sign > 0) palm.negate();
+    const thumbDir = p('finger1-3').clone().sub(p('finger1-1')).normalize();
+    const toRing = p('finger4-1').clone().sub(p('finger1-1')).normalize();
+    return {
+      sign,
+      upperLen: upper.length(),
+      foreLen: fore.length(),
+      upperFrame: frame(upper, hinge),
+      foreFrame: frame(fore, hinge),
+      handFrame: frame(fingerDir, palm),
+      upperDir: upper.clone().normalize(),
+      fingerAxis: new THREE.Vector3().crossVectors(fingerDir, palm).normalize(),
+      palm,
+      thumbAxis: new THREE.Vector3().crossVectors(thumbDir, toRing).normalize(),
+      thumbLift: new THREE.Vector3().crossVectors(thumbDir, palm).normalize(),
+      weight: 0,
+      target: p('wrist').clone(),
+      fingerDir: fingerDir.clone(),
+      palmDir: palm.clone(),
+      curls: new Array(20).fill(0),
+      tipFix: new THREE.Vector3(),
+    };
+  }
+
+  /** Resolve a joint's position from its parent, then apply its delta. */
+  private place(name: string) {
+    const j = this.j(name);
+    if (j.parent) {
+      j.P.copy(j.pos).sub(j.parent.pos).applyQuaternion(j.parent.D).add(j.parent.P);
+      j.D.copy(j.parent.D);
+    } else {
+      j.P.copy(j.pos);
+      j.D.identity();
+    }
+    return j;
+  }
+
+  private write(j: Joint) {
+    // local = parentRest^-1 * parentDelta^-1 * delta * rest
+    const local = j.D.clone();
+    if (j.parent) local.premultiply(j.parent.D.clone().invert());
+    j.bone.quaternion.copy(local.multiply(j.restWorld).premultiply(j.parentWorldInv));
+  }
+
+  /** Rotate a joint by a rest-space delta carried along by its parent. */
+  private rotate(name: string, ...deltas: THREE.Quaternion[]) {
+    const j = this.place(name);
+    for (const d of deltas) j.D.multiply(d);
+    this.write(j);
+    return j;
+  }
+
+  private armGoal(s: Side, input: RigInput, t: number) {
+    const sign = this.arms[s].sign;
+    const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    if (input.reach) {
+      if (s !== 'L') return null;
+      const { tip, fingers, palm, shape } = input.reach;
+      if (!fingers) return { at: tip, shape, fingers: null, palm };
+      const at = tip.clone().addScaledVector(fingers, -0.175).add(this.arms.L.tipFix);
+      return { at, shape, fingers: fingers.clone(), palm };
+    }
+    const held = input.held[s];
+    if (held) return { at: held, shape: input.heldShape, fingers: null, palm: v(0, 0, 1) };
+
+    const right = s === 'R';
+    switch (input.gesture) {
+      case 'wave': {
+        if (!right) return null;
+        const w = Math.sin(t * 7);
+        return { at: v(-0.4 + w * 0.045, 1.5, 0.16), shape: 'open' as const, fingers: v(w * 0.38, 1, 0.05), palm: v(0, 0, 1) };
+      }
+      case 'namaste':
+        return { at: v(sign * 0.042, 1.21, 0.25), shape: 'flat' as const, fingers: v(-sign * 0.02, 1, 0.12), palm: v(-sign, 0, 0) };
+      case 'welcome':
+        return { at: v(sign * 0.4, 1.12, 0.24), shape: 'open' as const, fingers: v(sign * 0.75, 0.2, 0.6), palm: v(0, 1, 0.35) };
+      case 'thumbsUp':
+        return right
+          ? { at: v(-0.23, 1.22, 0.33), shape: 'thumbsUp' as const, fingers: v(0.6, 0.05, 0.75), palm: v(0.8, 0, -0.6) }
+          : null;
+      case 'peace':
+        return right
+          ? { at: v(-0.31, 1.36, 0.24), shape: 'peace' as const, fingers: v(-0.08, 1, 0.08), palm: v(0, 0, 1) }
+          : null;
+      case 'fist':
+        return right
+          ? { at: v(-0.3, 1.33, 0.26), shape: 'fist' as const, fingers: v(0.05, 1, 0.1), palm: v(0.35, 0, 1) }
+          : null;
+      case 'point': {
+        // The arm nearest the cursor points at it
+        if ((this.look.x < 0) !== right) return null;
+        const dir = v(this.look.x * 0.95, this.look.y * 0.7 + 0.08, 0.62).normalize();
+        const from = this.arms[s];
+        const at = this.j(`upperarm01${s}`).pos.clone().addScaledVector(dir, (from.upperLen + from.foreLen) * 0.93);
+        return { at, shape: 'point' as const, fingers: dir, palm: v(-sign * 0.5, -0.85, 0) };
+      }
+      default:
+        return null;
+    }
+  }
+
+  private solveArm(s: Side, input: RigInput, dt: number, t: number) {
+    const a = this.arms[s];
+    const goal = this.armGoal(s, input, t);
+    const quick = input.held[s] ? 18 : 7;
+
+    if (goal) {
+      if (a.weight < 0.02) a.target.copy(this.j(`wrist${s}`).P);
+      a.target.lerp(goal.at, 1 - Math.exp(-quick * dt));
+    }
+    a.weight = damp(a.weight, goal ? 1 : 0, goal ? 8 : 5, dt);
+    const w = a.weight < 0.001 ? 0 : a.weight;
+    const swing = Math.sin(this.phase) * a.sign * 24 * this.stride;
+
+    // Shoulder girdle lifts with a raised hand
+    const lift = clamp((a.target.y - 1.25) / 0.5, 0, 1) * 20 * w;
+    this.rotate(`clavicle${s}`, turn(new THREE.Vector3(0, 0, 1), lift * a.sign));
+
+    const upper01 = this.place(`upperarm01${s}`);
+    const hang = upper01.D.clone().multiply(turn(new THREE.Vector3(1, 0, 0), swing));
+
+    const toTarget = a.target.clone().sub(upper01.P);
+    const dist = clamp(toTarget.length(), 0.16, (a.upperLen + a.foreLen) * 0.992);
+    const d = toTarget.normalize();
+    const pole = new THREE.Vector3(a.sign * 0.62, -0.78, -0.3);
+    const e = pole.addScaledVector(d, -pole.dot(d)).normalize();
+    const cos = clamp((a.upperLen ** 2 + dist ** 2 - a.foreLen ** 2) / (2 * a.upperLen * dist), -1, 1);
+    const upDir = d.clone().multiplyScalar(cos).addScaledVector(e, Math.sqrt(1 - cos * cos));
+    const foreDir = d.clone().multiplyScalar(dist).addScaledVector(upDir, -a.upperLen).normalize();
+    const hinge = new THREE.Vector3().crossVectors(e, d);
+
+    const ikUpper = between(a.upperFrame, frame(upDir, hinge));
+    const ikFore = between(a.foreFrame, frame(foreDir, hinge));
+
+    // Spread the upper-arm twist over two bones so the sleeve doesn't wring
+    const direct = new THREE.Quaternion()
+      .setFromUnitVectors(a.upperDir.clone().applyQuaternion(upper01.D), upDir)
+      .multiply(upper01.D);
+    const wring = twistAngle(between(direct, ikUpper), upDir);
+    const ikUpper01 = new THREE.Quaternion().setFromAxisAngle(upDir, -wring * 0.6).multiply(ikUpper);
+
+    upper01.D.copy(hang).slerp(ikUpper01, w);
+    this.write(upper01);
+    const upper02 = this.place(`upperarm02${s}`);
+    upper02.D.copy(hang).slerp(ikUpper, w);
+    this.write(upper02);
+    const fore01 = this.place(`lowerarm01${s}`);
+    const bent = hang.clone().multiply(turn(new THREE.Vector3(1, 0, 0), -14 * this.stride));
+    fore01.D.copy(bent).slerp(ikFore, w);
+    this.write(fore01);
+
+    // Hand direction: posed by the gesture, or natural while being dragged
+    const lifted = input.reach ? 0.12 : 0.3;
+    const wantFingers = goal?.fingers ?? foreDir.clone().addScaledVector(Y, lifted);
+    const k = 1 - Math.exp(-11 * dt);
+    if (goal) {
+      a.fingerDir.lerp(wantFingers.clone().normalize(), k).normalize();
+      a.palmDir.lerp(goal.palm.clone().normalize(), k);
+      if (a.palmDir.lengthSq() < 0.01) a.palmDir.set(0, 0, 1);
+    }
+    const hand = between(a.handFrame, frame(a.fingerDir, a.palmDir));
+    const roll = twistAngle(between(ikFore, hand), foreDir);
+    const fore02 = this.place(`lowerarm02${s}`);
+    fore02.D.copy(bent).slerp(new THREE.Quaternion().setFromAxisAngle(foreDir, roll * 0.85).multiply(ikFore), w);
+    this.write(fore02);
+    const wrist = this.place(`wrist${s}`);
+    // A wrist rarely bends past 50 degrees; only pressed palms need more
+    const rolled = new THREE.Quaternion().setFromAxisAngle(foreDir, roll).multiply(ikFore);
+    const bend = rolled.angleTo(hand);
+    const limit = degToRad(input.gesture === 'namaste' ? 78 : 50);
+    wrist.D.copy(bent).slerp(bend > limit ? rolled.slerp(hand, limit / bend) : hand, w);
+    this.write(wrist);
+
+    this.poseFingers(s, goal?.shape ?? 'relax', dt, t);
+    if (s === 'L' && input.reach?.fingers) {
+      const last = this.j('finger2-3L');
+      const tip = last.P.clone().addScaledVector(last.P.clone().sub(this.j('finger2-2L').P).normalize(), 0.026);
+      a.tipFix.addScaledVector(input.reach.tip.clone().sub(tip), 1 - Math.exp(-5 * dt)).clampLength(0, 0.12);
+    } else a.tipFix.multiplyScalar(0.9);
+    this.hands[s].copy(a.fingerDir).lerp(new THREE.Vector3(0, -1, 0), 1 - w).multiplyScalar(0.08).add(wrist.P);
+  }
+
+  private poseFingers(s: Side, name: HandShape, dt: number, t: number) {
+    const a = this.arms[s];
+    const shape = SHAPES[name];
+    const goal = [...shape.fingers.flat(), ...shape.spread, ...shape.thumb];
+    a.curls = a.curls.map((c, i) => damp(c, goal[i], 10, dt));
+    FINGERS.forEach((f, i) => {
+      for (let k = 0; k < 3; k++) {
+        // Tiny independent drift keeps the hand from looking frozen
+        const drift = Math.sin(t * (0.7 + i * 0.13) + i * 1.9 + a.sign) * 1.6;
+        const curl = turn(a.fingerAxis, a.curls[i * 3 + k] + drift);
+        if (k === 0) {
+          // Spread turns around the palm normal, mirrored between hands
+          this.rotate(`finger${f}-1${s}`, turn(a.palm, a.curls[12 + i] * a.sign), curl);
+        } else this.rotate(`finger${f}-${k + 1}${s}`, curl);
+      }
+    });
+    for (let k = 0; k < 3; k++) {
+      const curl = turn(a.thumbAxis, a.curls[16 + k]);
+      if (k === 0) this.rotate(`finger1-1${s}`, turn(a.thumbLift, a.curls[19]), curl);
+      else this.rotate(`finger1-${k + 1}${s}`, curl);
+    }
+  }
+
+  update(dt: number, t: number, input: RigInput) {
+    const X = new THREE.Vector3(1, 0, 0);
+    this.stride = damp(this.stride, clamp(input.walk / 1.4, 0, 1), 9, dt);
+    this.phase += dt * 8.5 * this.stride;
+    this.look.x = damp(this.look.x, input.look.x, 5, dt);
+    this.look.y = damp(this.look.y, input.look.y, 5, dt);
+
+    const breath = Math.sin(t * 1.7) * 0.5 + 0.5;
+    this.rotate('spine02', turn(X, -breath));
+    this.rotate('spine03', turn(X, -0.8 * breath));
+    const bow = input.gesture === 'namaste' ? this.arms.L.weight * 9 : 0;
+    this.rotate('neck02', turn(Y, this.look.x * 12), turn(X, -this.look.y * 5 + breath + bow));
+    this.rotate('head', turn(Y, this.look.x * 16), turn(X, -this.look.y * 7 + bow));
+
+    for (const s of SIDES) {
+      const step = Math.sin(this.phase + (s === 'L' ? Math.PI : 0));
+      const bend = Math.max(0, Math.cos(this.phase + (s === 'L' ? Math.PI : 0)));
+      this.rotate(`upperleg01${s}`, turn(X, -step * 24 * this.stride));
+      this.rotate(`lowerleg01${s}`, turn(X, (6 + bend * 38) * this.stride));
+      this.rotate(`foot${s}`, turn(X, (step * 8 - 4) * this.stride));
+      this.solveArm(s, input, dt, t);
+    }
+    this.animateFace(dt, t, input);
+  }
+
+  private animateFace(dt: number, t: number, input: RigInput) {
+    const dict = this.head?.morphTargetDictionary;
+    const inf = this.head?.morphTargetInfluences;
+    if (!dict || !inf) return;
+    if (t > this.nextBlink) {
+      this.blinkAt = t;
+      this.nextBlink = t + 2.4 + Math.random() * 3;
+    }
+    const b = (t - this.blinkAt) / 0.2;
+    const blink = this.blinkAt >= 0 && b < 1 ? Math.sin(b * Math.PI) : 0;
+    inf[dict.Blink_L] = blink;
+    inf[dict.Blink_R] = blink;
+    const busy = input.reach !== null || (input.gesture !== 'relax' && input.gesture !== 'fist');
+    this.smile = damp(this.smile, busy ? 0.75 : 0.15, 5, dt);
+    inf[dict.Smile] = this.smile;
+  }
+}
