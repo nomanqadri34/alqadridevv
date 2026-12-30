@@ -1,0 +1,144 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import type { Gesture, HandShape, Side } from '@/lib/three/avatarRig';
+import type { AvatarControl } from './RiggedAvatar';
+
+const GESTURES: { id: Gesture; label: string }[] = [
+  { id: 'wave', label: 'Wave' },
+  { id: 'namaste', label: 'Namaste' },
+  { id: 'welcome', label: 'Welcome' },
+  { id: 'thumbsUp', label: 'Thumbs up' },
+  { id: 'peace', label: 'Peace' },
+  { id: 'point', label: 'Point' },
+  { id: 'fist', label: 'Fist' },
+];
+
+/** Finger pose a dragged hand takes after each gesture. */
+const SHAPE_FOR: Record<Gesture, HandShape> = {
+  relax: 'open',
+  wave: 'open',
+  namaste: 'flat',
+  welcome: 'open',
+  thumbsUp: 'thumbsUp',
+  peace: 'peace',
+  point: 'point',
+  fist: 'fist',
+};
+
+/**
+ * Gesture bar plus one drag handle per hand. The handles are real buttons, so
+ * they also work by touch and with the arrow keys.
+ */
+export default function HandControls({
+  controlRef,
+  gesture,
+  engaged,
+  onGesture,
+  onEngage,
+}: {
+  controlRef: React.MutableRefObject<AvatarControl>;
+  gesture: Gesture;
+  engaged: boolean;
+  onGesture: (g: Gesture) => void;
+  onEngage: () => void;
+}) {
+  const [grabbed, setGrabbed] = useState<Side | null>(null);
+
+  const setHandle = useCallback(
+    (side: Side) => (el: HTMLElement | null) => {
+      controlRef.current.handles[side] = el;
+    },
+    [controlRef],
+  );
+
+  const choose = (g: Gesture) => {
+    const c = controlRef.current;
+    c.gesture = g;
+    c.heldShape = SHAPE_FOR[g];
+    c.held = { L: null, R: null };
+    onGesture(g);
+  };
+
+  const release = () => {
+    controlRef.current.dragging = null;
+    setGrabbed(null);
+  };
+
+  return (
+    <>
+      {(['L', 'R'] as Side[]).map((side) => (
+        <button
+          key={side}
+          ref={setHandle(side)}
+          type="button"
+          aria-label={`Move my ${side === 'L' ? 'left' : 'right'} hand: drag, or use the arrow keys`}
+          style={{ visibility: 'hidden' }}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.currentTarget.focus({ preventScroll: true });
+            e.currentTarget.setPointerCapture(e.pointerId);
+            controlRef.current.dragging = side;
+            setGrabbed(side);
+            onEngage();
+          }}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onLostPointerCapture={release}
+          onKeyDown={(e) => {
+            const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+            if (!step) return;
+            e.preventDefault();
+            e.stopPropagation();
+            controlRef.current.nudge = { side, x: step[0] * 0.05, y: step[1] * 0.05 };
+            onEngage();
+          }}
+          className={`group absolute left-0 top-0 z-20 grid h-12 w-12 touch-none place-items-center rounded-full outline-none ${
+            grabbed === side ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+        >
+          <span
+            className={`h-8 w-8 rounded-full border transition-[opacity,scale,background-color] duration-200 group-hover:scale-110 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-white ${
+              grabbed === side
+                ? 'scale-125 border-[#e0b988] bg-[#e0b988]/15 opacity-100'
+                : 'border-[#e0b988] opacity-45'
+            }`}
+          />
+        </button>
+      ))}
+
+      <div className="absolute bottom-[4.25rem] left-1/2 z-20 w-max max-w-[94vw] -translate-x-1/2 md:bottom-5 md:max-w-[calc(100vw-22rem)]">
+        <div
+          role="group"
+          aria-label="Hand gestures"
+          className="flex gap-1 overflow-x-auto rounded-full border border-white/15 bg-[#09090d]/90 p-1.5 [scrollbar-width:none]"
+        >
+          <span className="hidden self-center whitespace-nowrap pl-3 pr-2 text-xs text-zinc-400 lg:inline">
+            Drag my hands or
+          </span>
+          {GESTURES.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={gesture === g.id}
+              onClick={() => choose(g.id)}
+              className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                gesture === g.id ? 'bg-[#e0b988] text-black' : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              {g.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={!engaged}
+            onClick={() => choose('relax')}
+            className="cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/10 disabled:cursor-default disabled:text-zinc-500 disabled:hover:bg-transparent"
+          >
+            Relax
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

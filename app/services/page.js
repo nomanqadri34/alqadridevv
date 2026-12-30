@@ -1,10 +1,6 @@
-import Services from '@/components/ServicesPage';
+import { permanentRedirect } from 'next/navigation';
 
-export const metadata = {
-    title: 'My Services - Web Development & SEO',
-    description: 'Explore professional services including web development, app design, SEO, bug fixing, content writing, and more.',
-};
-
+// Services now live on the home page; keep old links and search results working.
 export default function Page() {
-    return <Services />;
+  permanentRedirect('/#services');
 }
